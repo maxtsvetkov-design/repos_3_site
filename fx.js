@@ -1,0 +1,1017 @@
+/* page container, mirrors CSS: min(1280px, 100% - 2 × clamp(20px, 4vw, 64px)) */
+window.__container = (W = document.documentElement.clientWidth) => Math.min(1280, W - 2 * Math.min(64, Math.max(20, W * .04)));
+/* Liquid-glass header + hero leaves + strict CTA hover */
+(() => {
+  const $ = (s, c = document) => c.querySelector(s);
+  const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = matchMedia('(hover: hover)').matches;
+
+  /* ---------- Liquid glass: generate displacement map for the pill ---------- */
+  const isChromium = !!window.chrome && CSS.supports('backdrop-filter', 'url(#x)');
+  const pill = $('.nav__inner');
+  const feImg = $('#liquid-glass feImage');
+  function buildMap() {
+    const r = pill.getBoundingClientRect();
+    const w = Math.max(2, Math.round(r.width / 2)), h = Math.max(2, Math.round(r.height / 2));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'); const img = ctx.createImageData(w, h);
+    const rad = h / 2, edge = Math.min(14, h * .45);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const cx = Math.min(Math.max(x, rad), w - rad), cy = rad;
+      const dx = x - cx, dy = y - cy; const d = Math.hypot(dx, dy) || 1;
+      const t = Math.max(0, 1 - (rad - d) / edge);
+      const k = t * t * 127, i = (y * w + x) * 4;
+      img.data[i] = 128 + (dx / d) * k; img.data[i + 1] = 128 + (dy / d) * k; img.data[i + 2] = 128; img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    feImg.setAttribute('href', c.toDataURL());
+  }
+  if (isChromium && pill && feImg) {
+    document.documentElement.classList.add('supports-liquid');
+    buildMap();
+    new ResizeObserver(() => { clearTimeout(buildMap.t); buildMap.t = setTimeout(buildMap, 80); }).observe(pill);
+  }
+
+  /* ---------- Header: intro expand + collapse on scroll ---------- */
+  const nav = $('#nav'), links = $('.nav__links'), linkEls = $$('.nav__links a');
+  const desktop = () => matchMedia('(min-width: 861px)').matches;
+  /* Each item owns its width: the pill breathes item by item instead of squashing text. */
+  let open = true;
+  const natural = () => linkEls.map((a) => { const w = a.style.width; a.style.width = 'auto'; const n = a.offsetWidth; a.style.width = w; return n; });
+  let widths = null;
+  function setOpen(v, instant) {
+    if (!v) return;                     // menu always fully open (no collapse)
+    if (!window.gsap || !desktop() || v === open) return; open = v;
+    const d = instant ? 0 : 1;
+    gsap.killTweensOf([links, ...linkEls]);
+    links.classList.add('is-morphing');
+    clearTimeout(setOpen.t); setOpen.t = setTimeout(() => links.classList.remove('is-morphing'), (d + .35) * 1000);
+    if (v) {
+      widths = natural();
+      gsap.to(links, { paddingLeft: 12, paddingRight: 12, duration: d, ease: 'expo.out' });
+      linkEls.forEach((a, i) => gsap.to(a, {
+        width: widths[i], paddingLeft: 14, paddingRight: 14, autoAlpha: 1, filter: 'blur(0px)', x: 0,
+        duration: d, ease: 'expo.out', delay: instant ? 0 : i * .06,
+        onComplete: () => gsap.set(a, { clearProps: 'width,filter,transform' }),
+      }));
+    } else {
+      gsap.to(links, { paddingLeft: 0, paddingRight: 0, duration: d * .9, ease: 'expo.inOut', delay: d * .2 });
+      const n = linkEls.length;
+      linkEls.forEach((a, i) => {
+        gsap.set(a, { width: a.offsetWidth });
+        gsap.to(a, { width: 0, paddingLeft: 0, paddingRight: 0, autoAlpha: 0, filter: 'blur(6px)', x: -10,
+          duration: d * .9, ease: 'expo.inOut', delay: instant ? 0 : (n - 1 - i) * .05 });
+      });
+    }
+  }
+  new MutationObserver(() => setOpen(!nav.classList.contains('is-compact'))).observe(nav, { attributes: true, attributeFilter: ['class'] });
+  pill.addEventListener('mouseenter', () => setOpen(true));
+  pill.addEventListener('mouseleave', () => nav.classList.contains('is-compact') && setOpen(false));
+  window.__navIntro = () => {
+    if (reduce || !window.gsap) return;
+    if (desktop()) { open = true; setOpen(false, true); }
+    gsap.fromTo(pill, { y: -90, scale: .6, autoAlpha: 0 }, { y: 0, scale: 1, autoAlpha: 1, duration: 1.1, ease: 'expo.out', clearProps: 'transform' });
+    setTimeout(() => !nav.classList.contains('is-compact') && setOpen(true), 650);
+  };
+
+  /* ---------- Hero: leaves drift, sway and part on scroll ---------- */
+  if (!reduce && window.gsap) {
+    const leaves = $$('.hero__bg i'), base = [-14, 38, -32];
+    leaves.forEach((b, i) => {
+      gsap.set(b, { rotation: base[i] });
+      gsap.to(b, {
+        x: () => gsap.utils.random(-60, 60), y: () => gsap.utils.random(-40, 40),
+        rotation: () => base[i] + gsap.utils.random(-12, 12), scale: () => gsap.utils.random(.94, 1.08),
+        duration: 10 + i * 3, ease: 'sine.inOut', repeat: -1, yoyo: true, repeatRefresh: true,
+      });
+    });
+    const bg = $('.hero__bg');
+    if (fine && bg) {
+      const xTo = gsap.quickTo(bg, 'x', { duration: 1.6, ease: 'power3' }), yTo = gsap.quickTo(bg, 'y', { duration: 1.6, ease: 'power3' });
+      $('.hero').addEventListener('mousemove', (e) => { xTo((e.clientX / innerWidth - .5) * -30); yTo((e.clientY / innerHeight - .5) * -20); });
+    }
+    gsap.to('.hero__bg', { yPercent: 25, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .8 } });
+  }
+
+  /* ---------- Buttons: directional wipe, label roll, arrow hand-off ---------- */
+  if (reduce || !window.gsap) return;
+  $$('.btn-cta, .btn--brand, .btn-contact').forEach((btn) => {
+    const host = btn.classList.contains('btn-cta') ? btn.querySelector('span') : btn;
+    const label = host.textContent.trim();
+    btn.classList.add('fx-btn'); host.classList.add('fx-host');
+    const row = () => `<span class="fx-text__row" aria-hidden="true">${[...label].map((c) => `<span class="fx-char">${c === ' ' ? '&nbsp;' : c}</span>`).join('')}</span>`;
+    host.textContent = '';
+    host.insertAdjacentHTML('beforeend', `<span class="fx-fill" aria-hidden="true"></span><span class="fx-text" aria-label="${label}">${row()}${row()}</span>`);
+    const fill = $('.fx-fill', host), rows = $$('.fx-text__row', host).map((r) => $$('.fx-char', r));
+    const fromLeft = (e) => { const r = host.getBoundingClientRect(); return e.clientX - r.left < r.width / 2; };
+    btn.addEventListener('mouseenter', (e) => {
+      btn.classList.add('is-hot');
+      gsap.fromTo(fill, { clipPath: fromLeft(e) ? 'inset(0% 100% 0% 0%)' : 'inset(0% 0% 0% 100%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .65, ease: 'expo.out', overwrite: true });
+      gsap.to(rows.flat(), { yPercent: -100, duration: .6, stagger: .012, ease: 'expo.out', overwrite: true });
+    });
+    btn.addEventListener('mouseleave', (e) => {
+      btn.classList.remove('is-hot');
+      gsap.to(fill, { clipPath: fromLeft(e) ? 'inset(0% 100% 0% 0%)' : 'inset(0% 0% 0% 100%)', duration: .55, ease: 'expo.inOut', overwrite: true });
+      gsap.to(rows.flat(), { yPercent: 0, duration: .55, stagger: .008, ease: 'expo.out', overwrite: true });
+    });
+  });
+})();
+
+/* ================= Videos + pinned tech sequence ================= */
+(() => {
+  const $ = (s, c = document) => c.querySelector(s);
+  const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const io = new IntersectionObserver((ents) => ents.forEach(({ target: v, isIntersecting }) => {
+    if (isIntersecting) {
+      if (!v.getAttribute('src') && v.dataset.src) { v.src = v.dataset.src; v.addEventListener('canplay', () => v.classList.add('is-ready'), { once: true }); }
+      if (!reduce || v.classList.contains('hero__video')) v.play().catch(() => {});
+    } else v.pause();
+  }), { rootMargin: '300px 0px' });
+  $$('video').forEach((v) => io.observe(v));
+
+  const prev = $('.video__preview'), vm = $('.video__media');
+  if (prev && vm) prev.addEventListener('click', () => {
+    if (!vm.getAttribute('src')) vm.src = vm.dataset.src;
+    const playing = prev.classList.toggle('is-playing');
+    vm.muted = !playing; vm.play().catch(() => {});
+  });
+
+  /* Scroll-to-play image sequence on a canvas (cover fit, coarse-first preload, nearest-frame fallback) */
+  function sequence(cv) {
+    const N = +cv.dataset.count, base = cv.dataset.frames, ctx = cv.getContext('2d');
+    const frames = new Array(N); let cur = -1, want = 0, started = false;
+    const load = (i) => {
+      if (frames[i]) return;
+      const im = new Image(); im.decoding = 'async'; im.src = `${base}${String(i + 1).padStart(3, '0')}.jpg`;
+      im.onload = () => { if (i === want || cur < 0) draw(want); };
+      frames[i] = im;
+    };
+    const ok = (im) => im && im.complete && im.naturalWidth;
+    function draw(i) {
+      want = i; let im = null;
+      for (let d = 0; d < N && !im; d++) im = ok(frames[i - d]) ? frames[i - d] : ok(frames[i + d]) ? frames[i + d] : null;
+      if (!im) return;
+      const w = cv.width, h = cv.height, s = Math.max(w / im.naturalWidth, h / im.naturalHeight);
+      ctx.drawImage(im, (w - im.naturalWidth * s) / 2, (h - im.naturalHeight * s) / 2, im.naturalWidth * s, im.naturalHeight * s); cur = i;
+    }
+    function size() { const dpr = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(cv.offsetWidth * dpr); cv.height = Math.round(cv.offsetHeight * dpr); cur = -1; draw(want); }
+    function preload() {
+      if (started) return; started = true;
+      for (let i = 0; i < N; i += 8) load(i);
+      let i = 0; const next = () => { const e = Math.min(N, i + 12); for (; i < e; i++) load(i); if (i < N) setTimeout(next, 30); }; next();
+    }
+    new IntersectionObserver(([e]) => e.isIntersecting && preload(), { rootMargin: '150% 0px' }).observe(cv);
+    addEventListener('resize', size); size();
+    let fT = 0, fC = -1, raf = 0;
+    function glide() {
+      raf = 0; if (fC < 0) fC = fT;
+      fC += (fT - fC) * .28; if (Math.abs(fT - fC) < .01) fC = fT;
+      const i = Math.round(fC); if (i !== cur) draw(i);
+      if (fC !== fT) raf = requestAnimationFrame(glide);
+    }
+    return { N, preload, set(p) { fT = Math.max(0, Math.min(1, p)) * (N - 1); if (!raf) raf = requestAnimationFrame(glide); } };
+  }
+  const techCanvas = $('canvas.tech__v');
+  const techSeq = techCanvas && sequence(techCanvas);
+  if (techSeq && (reduce || !window.gsap)) { techSeq.preload(); techSeq.set(.5); }
+
+  if (!window.gsap || !window.ScrollTrigger || reduce) return;
+  const tech = $('.tech');
+  if (!tech) return;
+  // Frame-by-frame zoom from orbit to site, tied to scroll in both directions:
+  // from the moment the section enters until the end of its pinned stretch.
+  if (techSeq) ScrollTrigger.create({ trigger: tech, start: 'top bottom', end: () => '+=' + innerHeight * 4.4, onUpdate: (st) => techSeq.set(st.progress) });
+  const bgv = $('.tech__v', tech), steps = $$('.tech__chain li', tech), rail = $('.tech__chain ol', tech), cards = $$('.tech__card', tech);
+  let cur = -1;
+  gsap.set(cards, { autoAlpha: 0, y: 50 });
+  function show(i) {
+    if (i === cur) return; cur = i;
+    cards.forEach((c, k) => {
+      const on = k < i, v = $('video', c);
+      if (on && !v.getAttribute('src')) v.src = v.dataset.src;
+      if (on) v.play().catch(() => {}); else v.pause();
+      gsap.to(c, on ? { autoAlpha: 1, y: 0, duration: 1.1, ease: 'expo.out', overwrite: true }
+                    : { autoAlpha: 0, y: 50, duration: .5, ease: 'power3.in', overwrite: true });
+    });
+    gsap.to(bgv, { filter: i ? 'brightness(.6) saturate(.85)' : 'brightness(1) saturate(1)', duration: .9, overwrite: 'auto' });
+    steps.forEach((st, k) => { st.classList.toggle('is-on', k === i); st.classList.toggle('is-done', k < i); });
+    rail.style.setProperty('--chain', i / (steps.length - 1));
+  }
+  show(0);
+
+  const techPin = $('.tech__pin', tech);
+  let techHold = techPin.parentElement.classList.contains('tech-hold') ? techPin.parentElement : null;
+  if (!techHold) { techHold = document.createElement('div'); techHold.className = 'tech-hold'; techPin.before(techHold); techHold.appendChild(techPin); }
+  const tl = gsap.timeline({
+    scrollTrigger: {
+      trigger: tech, start: 'top top', end: '+=340%', pin: techHold, scrub: .8,
+      onUpdate: (st) => { const p = (st.progress - .4) / .6; show(Math.max(0, Math.min(2, Math.floor(p * 3)))); },
+    },
+  });
+  // 1) frame opens, title parts  2) only then the chain resolves, node by node
+  // the stage arrives as a leaf card rising from below, then opens full-bleed once pinned
+  gsap.fromTo('.tech__stage', { y: () => innerHeight * .45, scale: .82 }, { y: 0, scale: 1, ease: 'none',
+    scrollTrigger: { trigger: tech, start: 'top bottom', end: 'top top', scrub: .8, invalidateOnRefresh: true } });
+  // illustrative cards drift slowly from bottom to top through the whole pinned stretch
+  // card → page-block frame (container width, 80px top and bottom); all in px so the clip interpolates cleanly
+  const stageCard = () => `inset(${innerHeight * .18}px ${innerWidth * .22}px ${innerHeight * .18}px ${innerWidth * .22}px round 0px 120px 0px 120px)`;
+  const stageBlock = () => { const X = (innerWidth - window.__container()) / 2; return `inset(80px ${X}px 80px ${X}px round 0px 0px 0px 0px)`; };
+  gsap.set('.tech__stage', { clipPath: stageCard() });
+  tl.fromTo('.tech__stage', { clipPath: stageCard }, { clipPath: stageBlock, ease: 'power2.inOut', duration: .22, immediateRender: false }, 0)
+    .to('.tech__title span:first-child', { xPercent: -40, autoAlpha: 0, ease: 'power2.in', duration: .14 }, .04)
+    .to('.tech__title span:last-child', { xPercent: 40, autoAlpha: 0, ease: 'power2.in', duration: .14 }, .04)
+    .fromTo('.tech__chain', { autoAlpha: 0 }, { autoAlpha: 1, duration: .04 }, .3)
+    .fromTo('.tech__chain-k', { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: .06, ease: 'expo.out' }, .3)
+    .fromTo(rail, { '--rail': 0 }, { '--rail': 1, duration: .12, ease: 'power2.inOut' }, .32)
+    .fromTo('.tech__chain li > span', { scale: 0 }, { scale: 1, duration: .06, stagger: .03, ease: 'expo.out' }, .32)
+    .fromTo('.tech__chain li > div', { autoAlpha: 0, x: -16 }, { autoAlpha: 1, x: 0, duration: .07, stagger: .03, ease: 'expo.out' }, .34)
+    .to({}, { duration: .6 });
+
+  if (vm) gsap.fromTo(vm, { scale: 1.3 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: prev, start: 'top bottom', end: 'bottom top', scrub: .8 } });
+  ScrollTrigger.sort(); ScrollTrigger.refresh();
+})();
+
+/* ================= Story: frame sequence in a leaf that opens, then settles back ================= */
+(() => {
+  const sec = document.querySelector('.story');
+  if (!sec) return;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cv = sec.querySelector('canvas'), txt = sec.querySelector('[data-story-text]');
+  // one block per sentence, stacked in the same spot: each resolves word by word, then dissolves before the next
+  txt.innerHTML = txt.textContent.trim().split(/(?<=\.)\s+|(?<=,)\s+(?=guides |and verifies )/).map((s) => `<span class="story__s">${s.split(/\s+/).map((w) => `<span class="sw">${w}</span>`).join(' ')}</span>`).join('');
+  const words = [...txt.querySelectorAll('.sw')], sentences = [...txt.querySelectorAll('.story__s')].map((el) => [...el.querySelectorAll('.sw')]);
+
+  const N = +cv.dataset.count, base = cv.dataset.frames, ctx = cv.getContext('2d');
+  const frames = new Array(N); let curF = -1, wanted = 0, started = false;
+  const src = (i) => `${base}${String(i + 1).padStart(3, '0')}.jpg`;
+  function load(i) {
+    if (frames[i]) return frames[i];
+    const im = new Image(); im.decoding = 'async'; im.src = src(i);
+    im.onload = () => { if (i === wanted || curF < 0) draw(wanted); };
+    return (frames[i] = im);
+  }
+  function preload() {
+    if (started) return; started = true;
+    load(0);
+    for (let i = 0; i < N; i += 8) load(i);
+    let i = 0; const next = () => { const end = Math.min(N, i + 12); for (; i < end; i++) load(i); if (i < N) setTimeout(next, 30); };
+    next();
+  }
+  function nearestLoaded(i) {
+    for (let d = 0; d < N; d++) {
+      const a = frames[i - d], b = frames[i + d];
+      if (a && a.complete && a.naturalWidth) return a;
+      if (b && b.complete && b.naturalWidth) return b;
+    }
+    return null;
+  }
+  function size() {
+    const dpr = Math.min(devicePixelRatio || 1, 2), r = cv.getBoundingClientRect();
+    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); curF = -1; draw(wanted);
+  }
+  function draw(i) {
+    wanted = i; const im = nearestLoaded(i); if (!im) return;
+    const w = cv.width, h = cv.height, s = Math.max(w / im.naturalWidth, h / im.naturalHeight);
+    const dw = im.naturalWidth * s, dh = im.naturalHeight * s;
+    ctx.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh); curF = i;
+  }
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) preload(); }, { rootMargin: '150% 0px' }).observe(sec);
+  addEventListener('resize', size); size();
+  // frames glide toward the scroll target one whole frame at a time (never blended, so no ghosting)
+  let fT = 0, fC = -1, fRaf = 0;
+  const ready = (im) => im && im.complete && im.naturalWidth;
+  function blend(f) {
+    const i = Math.round(f); if (i !== curF) draw(i);
+  }
+  function glide() {
+    fRaf = 0; if (fC < 0) fC = fT;
+    fC += (fT - fC) * .28; if (Math.abs(fT - fC) < .01) fC = fT;
+    blend(fC); if (fC !== fT) fRaf = requestAnimationFrame(glide);
+  }
+  const setFrame = (p) => { fT = Math.min(N - 1, Math.max(0, p * (N - 1))); if (!fRaf) fRaf = requestAnimationFrame(glide); };
+
+  if (reduce || !window.gsap) { preload(); return; }
+
+  /* One scroll-driven value, no competing tweens or scrub lags (Lenis already smooths the input).
+     Leaf mask: border-radius 0 R 0 R, R = 25% of the short side.
+     Opening is deliberately disproportional: width leads, height follows; the exit mirrors it. */
+  const media = sec.querySelector('.story__media'), shade = sec.querySelector('.story__shade');
+  const io = gsap.parseEase('power3.inOut'), out = gsap.parseEase('power2.out');
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+  const seg = (s, a, b, e = io) => e(clamp((s - a) / (b - a)));
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  /* Sentences are computed straight from scroll (no paused tweens that cache start values),
+     so exactly one sentence is ever on screen, in either scroll direction, from any reload position.
+     In: words rise out of a soft blur one after another. Out: they lift away and dissolve, faster. */
+  const eIn = gsap.parseEase('expo.out'), eOut = gsap.parseEase('power2.in');
+  const ST_IN = .14, ST_OUT = .06;
+  const wordState = new WeakMap();
+  function sentence(ws, pin, pout) {
+    const n = ws.length, tIn = 1 + (n - 1) * ST_IN, tOut = 1 + (n - 1) * ST_OUT;
+    ws.forEach((el, k) => {
+      const a = eIn(clamp(pin * tIn - k * ST_IN)), b = eOut(clamp(pout * tOut - k * ST_OUT));
+      const o = a * (1 - b), key = `${o.toFixed(3)}|${a.toFixed(3)}|${b.toFixed(3)}`;
+      if (wordState.get(el) === key) return; wordState.set(el, key);
+      el.style.opacity = o.toFixed(3);
+      el.style.visibility = o > .001 ? 'visible' : 'hidden';
+      el.style.transform = `translate3d(0, ${((1 - a) * 55 - b * 40).toFixed(2)}%, 0)`;
+      const bl = (1 - a) * 10 + b * 8;
+      el.style.filter = bl > .05 ? `blur(${bl.toFixed(2)}px)` : 'none';
+    });
+  }
+  // [in start, in end, out start, out end] per sentence, in scroll units
+  // sentence 1, then sentence 2 phrase by phrase, each in the same spot: [in start, in end, out start, out end]
+  const SW = [[1.85, 2.3, 2.45, 2.7], [2.75, 2.97, 3.07, 3.18], [3.18, 3.4, 3.5, 3.61], [3.61, 3.83, 3.95, 4.08]];
+  gsap.set(txt, { opacity: 1 });
+
+  /* Brand geometry inside the pin: the video settles into the large leaf, then the rest of the
+     figure is drawn as ONE continuous stroke (baseline → small → medium → large leaf) and erased
+     along the same path on further scroll. Mirrored so every leaf reads 0 R 0 R like the mask. */
+  const ui = sec.querySelector('.story__ui'), uiRows = ui ? [...ui.querySelectorAll('.sp__bar0, .sp__stats, .sp__row')] : [], uiFills = ui ? [...ui.querySelectorAll('.sp__fill')] : [];
+  const pin = sec.querySelector('.story__pin'), geoLines = [...sec.querySelectorAll('.story__geo .geo__l')];
+  const bigLeaf = geoLines[geoLines.length - 1], geoSvg = sec.querySelector('.story__geo');
+  const geoLen = geoLines.map((p) => p.getTotalLength()), geoTot = geoLen.reduce((a, b) => a + b, 0);
+  function stroke(draw, erase) {
+    let acc = 0;
+    geoLines.forEach((p, i) => {
+      const dv = clamp((draw * geoTot - acc) / geoLen[i]), ev = clamp((erase * geoTot - acc) / geoLen[i]);
+      p.style.strokeDashoffset = (ev > 0 ? -ev : 1 - dv).toFixed(4);
+      acc += geoLen[i];
+    });
+  }
+
+  let last = -1;
+  function render(s) {                       // s = scroll distance in viewport heights since the section entered
+    if (Math.abs(s - last) < 1e-4) return; last = s;
+    const pr = pin.getBoundingClientRect(), W = pr.width, H = pr.height, small = W < 861;
+    const w0 = small ? .62 : .28, h0 = small ? .42 : .38;
+    // open: width .15→1.15, height .85→1.9   |   close into the large leaf: height 3.35→3.8, width 3.55→4.1
+    const wp = seg(s, .15, 1.15), hp = seg(s, .85, 1.9);
+    // close: size eases down while the aspect ratio converges early, so the frame never turns into a strip
+    const cC = seg(s, 6.25, 6.55, gsap.parseEase('expo.inOut')), cA = seg(s, 6.25, 6.45, gsap.parseEase('power2.inOut'));   // full-bleed to the end, then a fast mask
+    const cH = cC, cW = cC;
+    // final zoom-out: video and vector figure scale down together about the centre (measure the leaf un-zoomed)
+    // final exit: zoom out (6.72→7.0), the line retracts along its path (6.98→7.3), then the leaf recedes into the page and dissolves (7.05→7.5)
+    const gone = seg(s, 7.05, 7.5, gsap.parseEase('power3.in'));
+    const z = lerp(1, .62, seg(s, 6.72, 7.0, gsap.parseEase('power2.inOut'))) * lerp(1, .3, gone), zc = (v, c) => (v - c) / z + c;
+    const zt = `scale(${z.toFixed(4)})`; media.style.transform = zt; geoSvg.style.transform = zt;
+    const fade = (1 - seg(s, 7.2, 7.5, gsap.parseEase('power2.in'))).toFixed(3); media.style.opacity = fade; geoSvg.style.opacity = fade;
+    media.style.filter = '';
+    const lr = bigLeaf.getBoundingClientRect(), T = { x: zc(lr.left - pr.left, W / 2), y: zc(lr.top - pr.top, H / 2), w: lr.width / z, h: lr.height / z };
+    // the 'full' frame is the page block, not the viewport: page container width with 80px above and below
+    const FW = window.__container(W), FH = H - 160;
+    let w = lerp(W * w0, FW, wp), h = lerp(H * h0, FH, hp), x = (W - w) / 2, y = (H - h) / 2;
+    if (cC > 0 || cA > 0) {
+      const asp = lerp(w / h, T.w / T.h, cA);
+      h = lerp(h, T.h, cC); w = h * asp;
+      const cx = lerp(W / 2, T.x + T.w / 2, cC), cy = lerp(H / 2, T.y + T.h / 2, cC);
+      x = cx - w / 2; y = cy - h / 2;
+    }
+    const full = Math.min(wp, hp) * (1 - Math.max(cH, cW));
+    // corner radii converge on the Figma leaf's own elliptical corners (rx .462·w, ry .457·h)
+    const R0 = .25 * Math.min(w, h) * (1 - Math.pow(full, 3)), c = Math.max(cH, cW);
+    const Rx = lerp(R0, .462 * w, c), Ry = lerp(R0, .457 * h, c);
+    const f = (v) => v.toFixed(2);
+    media.style.clipPath = `inset(${f(y)}px ${f(W - x - w)}px ${f(H - y - h)}px ${f(x)}px round 0 ${f(Rx)}px 0 ${f(Rx)}px / 0 ${f(Ry)}px 0 ${f(Ry)}px)`;
+    cv.style.transform = `scale(${(lerp(1.3, 1, seg(s, 0, 1.9, out)) + .1 * seg(s, 6.25, 6.55)).toFixed(4)})`;
+    shade.style.opacity = 0;   // no dark overlay: the footage stays clean
+    SW.forEach((w, i) => { if (sentences[i]) sentence(sentences[i], seg(s, w[0], w[1], (x) => x), seg(s, w[2], w[3], (x) => x)); });
+    stroke(seg(s, 6.42, 6.72, gsap.parseEase('power2.inOut')), seg(s, 6.98, 7.3, gsap.parseEase('power2.inOut')));
+    // NabatOS Sites panel: slides in on the left during the full-screen second half, rows resolve one by one, leaves before the close
+    if (ui) {
+      const inP = seg(s, 3.85, 4.45, out), outP = seg(s, 5.2, 5.45, gsap.parseEase('power2.in')), v = inP * (1 - outP);
+      // scale from the panel's full (unfiltered) height so filtering never resizes it; anchored top-right
+      ui._fullH = Math.max(ui._fullH || 0, ui.offsetHeight);
+      const sc = Math.min(1, (H - 224) / ui._fullH, (W * .46) / 680);
+      // geometric reveal, no blur: a brand leaf (0 R 0 R) opens out of the panel's top-right anchor corner,
+      // width leading height; it folds back into the same corner on the way out
+      const io2 = gsap.parseEase('expo.inOut'), ww = io2(clamp(v * 1.15)), hh = io2(clamp(v * 1.15 - .15));
+      const Rl = Math.round(Math.min(ui.offsetWidth, ui._fullH) * .25 * (1 - Math.min(ww, hh)) + 24);
+      ui.style.visibility = v > 0.001 ? 'visible' : 'hidden';
+      ui.style.opacity = '1';
+      ui.style.filter = 'none';
+      ui.style.clipPath = `inset(0% 0% ${((1 - hh) * 100).toFixed(2)}% ${((1 - ww) * 100).toFixed(2)}% round 0 ${Rl}px 0 ${Rl}px)`;
+      ui.style.transform = `scale(${sc.toFixed(4)})`;
+      const rp = seg(s, 3.95, 4.7, (x) => x) * (uiRows.length + 4);
+      uiRows.forEach((r, i) => { const k = clamp(rp - i); r.style.opacity = k.toFixed(3); r.style.transform = `translateY(${((1 - k) * 14).toFixed(1)}px)`; });
+      uiFills.forEach((f, i) => { f.style.transform = `scaleX(${clamp(rp - i - 2).toFixed(3)})`; });
+    }
+    // first half of the footage under the copy, second half full-screen and clean, then into the leaf
+    setFrame(s < 3.4 ? .5 * s / 3.4 : .5 + .5 * clamp((s - 3.4) / 3.1));
+  }
+
+  ScrollTrigger.create({ trigger: sec, start: 'top top', end: () => '+=' + innerHeight * 6.6, pin: '.story__pin', pinSpacing: true });
+  const track = ScrollTrigger.create({ trigger: sec, start: 'top bottom', end: () => '+=' + innerHeight * 7.6,
+    onUpdate: (st) => render((st.scroll() - st.start) / innerHeight), onRefresh: (st) => { last = -1; render((st.scroll() - st.start) / innerHeight); } });
+  addEventListener('resize', () => { last = -1; });
+  render(0);
+  ScrollTrigger.sort(); ScrollTrigger.refresh();
+})();
+
+/* ================= Platform: restoration planner map (ported from the NabatOS Habitat prototype, #areas) =================
+   Suitability raster in an SVG; draw areas (drag = box, clicks = points, close on first point / Enter / double-click);
+   once areas exist the raster is muted outside them and shown in full colour inside (clip-path mask); hectares from a
+   simple georeference of the image. */
+(() => {
+  const map = document.querySelector('.rpm'), panel = document.querySelector('[data-rpp]');
+  if (!map || !panel) return;
+  const svg = map.querySelector('svg'), g = svg.querySelector('.rpm__g'), clip = svg.querySelector('#rpmClip');
+  const NS = 'http://www.w3.org/2000/svg', list = panel.querySelector('.rpp__list'), addBtn = panel.querySelector('.rpp__add');
+  const S = { areas: [], sel: null, drawing: false, pts: [] };
+  const toLL = ([x, y]) => [51.07 + x * 0.00268, 25.93 - y * 0.00243];          // image georeference (Abu Dhabi / Dubai anchors)
+  const haOf = (pts) => { const ll = pts.map(toLL), lat0 = ll.reduce((s, p) => s + p[1], 0) / ll.length, kx = 111.32 * Math.cos(lat0 * Math.PI / 180), ky = 110.57; let a = 0;
+    for (let i = 0; i < ll.length; i++) { const [x1, y1] = ll[i], [x2, y2] = ll[(i + 1) % ll.length]; a += (x1 * kx) * (y2 * ky) - (x2 * kx) * (y1 * ky); } return Math.abs(a) / 2 * 100; };
+  const fmt = (n) => Math.round(n).toLocaleString('en-US');
+  const svgPt = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const r = p.matrixTransform(svg.getScreenCTM().inverse()); return [r.x, r.y]; };
+  const scale = () => { const m = svg.getScreenCTM(); return m ? m.a : 1; };
+  const el = (n, cls) => { const e = document.createElementNS(NS, n); if (cls) e.setAttribute('class', cls); return e; };
+  let live = null, cursor = null;
+
+  function syncMask() {
+    const shapes = [...S.areas.map((a) => a.pts), ...(S.drawing && S.pts.length >= 3 ? [S.pts] : [])];
+    clip.innerHTML = shapes.map((pts) => `<polygon points="${pts.map((q) => q.join(',')).join(' ')}"/>`).join('');
+    svg.classList.toggle('is-masked', shapes.length > 0);
+  }
+  function paint(newId) {
+    g.querySelectorAll('.rpm__poly,.rpm__lbl').forEach((n) => n.remove()); syncMask();
+    S.areas.forEach((a) => {
+      const p = el('polygon', 'rpm__poly' + (a.id === newId ? ' new' : '') + (a.id === S.sel ? ' sel' : '')); p.dataset.id = a.id;
+      p.setAttribute('points', a.pts.map((q) => q.join(',')).join(' ')); g.insertBefore(p, g.firstChild);
+      const cx = a.pts.reduce((s, q) => s + q[0], 0) / a.pts.length, cy = a.pts.reduce((s, q) => s + q[1], 0) / a.pts.length;
+      const t = el('text', 'rpm__lbl'); t.setAttribute('x', cx); t.setAttribute('y', cy); t.setAttribute('font-size', 12 / scale()); t.style.strokeWidth = 4 / scale() + 'px'; t.textContent = a.name; g.appendChild(t);
+    });
+    list.innerHTML = S.areas.length ? S.areas.map((a, i) => `<li class="${a.id === S.sel ? 'sel' : ''} ${a.id === newId ? 'new' : ''}"><button type="button" data-id="${a.id}"><i></i><b>${a.name}</b><small>${fmt(a.ha)} ha</small></button><button type="button" class="rpp__del" data-del="${a.id}" aria-label="Delete ${a.name}">×</button></li>`).join('')
+      : '<li class="rpp__empty">No areas yet. Draw one on the map.</li>';
+  }
+  function setDrawing(on) {
+    S.drawing = on; map.classList.toggle('is-drawing', on); addBtn.setAttribute('aria-pressed', on); addBtn.classList.toggle('on', on);
+    addBtn.querySelector('span').textContent = on ? 'Drawing… click the map' : 'Draw new area';
+    if (on) { S.pts = []; live = el('polygon', 'rpm__live'); g.appendChild(live); }
+    else { live && live.remove(); live = null; g.querySelectorAll('.rpm__v').forEach((v) => v.remove()); syncMask(); }
+  }
+  function drawLive() { syncMask(); if (!live) return; const pts = cursor ? [...S.pts, cursor] : S.pts; live.setAttribute('points', pts.map((p) => p.join(',')).join(' ')); }
+  function addVertex(p) { const c = el('circle', 'rpm__v' + (S.pts.length ? '' : ' first')); c.setAttribute('cx', p[0]); c.setAttribute('cy', p[1]); c.setAttribute('r', 5 / scale()); g.appendChild(c); S.pts.push(p); drawLive(); }
+  function finish(name) {
+    if (S.pts.length < 3) return;
+    const pts = S.pts.slice(); setDrawing(false); S.pts = [];
+    S.n = (S.n || 0) + 1;
+    const a = { id: 'a' + Date.now() + Math.random().toString(36).slice(2, 5), name: name || 'Area ' + S.n, pts, ha: haOf(pts) };
+    // only one area at a time: the previous outline folds away as the new one lands
+    g.querySelectorAll('.rpm__poly, .rpm__lbl').forEach((old) => {
+      const ghost = old.cloneNode(true); ghost.classList.add('out'); ghost.classList.remove('new', 'sel'); g.appendChild(ghost);
+      setTimeout(() => ghost.remove(), 600);
+    });
+    S.areas = [a]; S.sel = a.id; paint(a.id);
+  }
+  addBtn.addEventListener('click', () => setDrawing(!S.drawing));
+
+  // pointer: drag a box on the first press, otherwise clicks add points
+  let st = null, lastUp = null;
+  map.addEventListener('pointerdown', (e) => { if (!S.drawing || e.button !== 0) return; e.preventDefault(); st = { id: e.pointerId, x: e.clientX, y: e.clientY, p0: svgPt(e), on: false, canDrag: !S.pts.length }; map.setPointerCapture(e.pointerId); });
+  map.addEventListener('pointermove', (e) => {
+    if (!S.drawing) return;
+    if (st && e.pointerId === st.id) {
+      if (st.canDrag && !st.on && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 6) st.on = true;
+      if (st.on) { const [x0, y0] = st.p0, [x1, y1] = svgPt(e); live.setAttribute('points', `${x0},${y0} ${x1},${y0} ${x1},${y1} ${x0},${y1}`); }
+      return;
+    }
+    cursor = svgPt(e); drawLive();
+    const f = g.querySelector('.rpm__v.first'); if (f && S.pts.length >= 3) f.classList.toggle('hot', Math.hypot(S.pts[0][0] - cursor[0], S.pts[0][1] - cursor[1]) * scale() < 12);
+  });
+  map.addEventListener('pointerup', (e) => {
+    if (!st || e.pointerId !== st.id) return; const d = st; st = null; const p = svgPt(e);
+    if (d.on) { const [x0, y0] = d.p0, [x1, y1] = p; if (Math.abs(x1 - x0) * scale() < 8 || Math.abs(y1 - y0) * scale() < 8) { drawLive(); return; }
+      S.pts = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; finish(); return; }
+    const now = performance.now(), dbl = lastUp && now - lastUp.t < 350 && Math.hypot(e.clientX - lastUp.x, e.clientY - lastUp.y) < 8; lastUp = { t: now, x: e.clientX, y: e.clientY };
+    if (dbl && S.pts.length >= 3) { lastUp = null; finish(); return; }
+    if (S.pts.length >= 3) { const f = S.pts[0]; if (Math.hypot(f[0] - p[0], f[1] - p[1]) * scale() < 12) { lastUp = null; finish(); return; } }
+    if (!dbl) addVertex(p);
+  });
+  map.addEventListener('mouseleave', () => { cursor = null; drawLive(); });
+  map.addEventListener('click', (e) => { if (S.drawing) return; const poly = e.target.closest('.rpm__poly'); if (poly) { S.sel = poly.dataset.id; paint(); } });
+  addEventListener('keydown', (e) => {
+    if (!S.drawing) return;
+    if (e.key === 'Escape') setDrawing(false);
+    else if (e.key === 'Enter') finish();
+    else if (e.key === 'Backspace' && S.pts.length) { S.pts.pop(); const vs = g.querySelectorAll('.rpm__v'); vs[vs.length - 1]?.remove(); drawLive(); }
+  });
+  list.addEventListener('click', (e) => {
+    const del = e.target.closest('[data-del]');
+    if (del) { const li = del.closest('li'); li.classList.add('gone'); setTimeout(() => { S.areas = S.areas.filter((a) => a.id !== del.dataset.del); if (S.sel === del.dataset.del) S.sel = null; paint(); }, 320); return; }
+    const b = e.target.closest('[data-id]'); if (b) { S.sel = b.dataset.id; paint(); }
+  });
+  panel.querySelector('input[type=range]').addEventListener('input', (e) => { svg.style.setProperty('--op', e.target.value / 100); });
+
+  // first time the map is seen: draw an example area over the strongest suitability cluster, point by point
+  paint();
+  const demo = [[1158, 572], [1236, 538], [1300, 566], [1318, 640], [1252, 676], [1176, 652]];
+  new IntersectionObserver(([en], ob) => {
+    if (!en.isIntersecting) return; ob.disconnect();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { S.pts = demo.slice(); finish('Mangrove site A'); return; }
+    setDrawing(true); demo.forEach((p, i) => setTimeout(() => addVertex(p), 700 + i * 260));
+    setTimeout(() => finish('Mangrove site A'), 700 + demo.length * 260 + 300);
+  }, { threshold: .55 }).observe(map);
+})();
+
+/* ================= Alma: output viewer ================= */
+(() => {
+  const frame = document.querySelector('.alma__frame');
+  if (!frame) return;
+  const views = [...frame.querySelectorAll('.av')], tabs = [...frame.querySelectorAll('[data-to]')], cap = frame.querySelector('.av__cap');
+  const CAP = { detect: 'Greater flamingo · 11 detected', structure: 'LiDAR point cloud · forest stand', height: 'Canopy height model · 0–40 m [sample]' };
+  // Height view: point-cloud luminance banded through the brand ramp
+  const cloud = frame.querySelector('img[data-av="structure"]'), hc = frame.querySelector('canvas[data-av="height"]');
+  function buildHeight() {
+    const w = 400, h = 400; hc.width = w; hc.height = h; const c = hc.getContext('2d');
+    c.drawImage(cloud, 0, 0, w, h);
+    let px; try { px = c.getImageData(0, 0, w, h); } catch (e) { c.filter = 'grayscale(1) contrast(1.4)'; c.drawImage(cloud, 0, 0, w, h); return; }
+    const RAMP = [[9, 22, 18], [57, 59, 58], [125, 125, 127], [216, 212, 218], [240, 238, 230]], d = px.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const y = (i / 4 / w) | 0, lum = (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255;
+      const t = Math.min(.999, Math.max(0, lum * 1.6 * (1 - y / h * .35)));
+      const band = Math.floor(t * 6) / 6 * (RAMP.length - 1), k = Math.min(RAMP.length - 2, band | 0), f = band - k;
+      for (let j = 0; j < 3; j++) d[i + j] = RAMP[k][j] + (RAMP[k + 1][j] - RAMP[k][j]) * f;
+    }
+    c.putImageData(px, 0, 0);
+  }
+  if (cloud.complete && cloud.naturalWidth) buildHeight(); else cloud.addEventListener('load', buildHeight, { once: true });
+
+  let cur = 'detect';
+  tabs.forEach((t) => t.addEventListener('click', () => {
+    const to = t.dataset.to; if (to === cur) return;
+    views.forEach((v) => { v.classList.remove('is-prev'); if (v.dataset.av === cur) v.classList.add('is-prev'); });
+    views.forEach((v) => v.classList.toggle('is-on', v.dataset.av === to));
+    tabs.forEach((x) => x.classList.toggle('is-on', x === t));
+    cap.textContent = CAP[to]; cur = to;
+  }));
+})();
+
+/* ================= Solutions: one-by-one fade ================= */
+(() => {
+  if (!window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cards = gsap.utils.toArray('.sol');
+  if (!cards.length) return;
+  cards.forEach((c) => c.classList.add('is-pre'));
+  const parts = (c) => c.querySelectorAll('h4, .sol__tag, .sol__rule, .sol__text p:not(.sol__tag), .sol__pill');
+  const tl = gsap.timeline({ scrollTrigger: { trigger: '.sol-cards', start: 'top 85%', once: true } });
+  cards.forEach((c, i) => {
+    const img = c.querySelector('.sol__img'), inner = img.querySelectorAll(':scope > img, :scope > .sol__map');
+    const at = i * .28;
+    tl.add(() => c.classList.remove('is-pre'), at)
+      .fromTo(c, { autoAlpha: 0, y: 70, filter: 'blur(14px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1.3, ease: 'expo.out', clearProps: 'filter,transform' }, at)
+      .fromTo(img, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.2, ease: 'expo.inOut', clearProps: 'clipPath' }, at)
+      .fromTo(inner, { scale: 1.3 }, { scale: 1, duration: 1.6, ease: 'expo.out', clearProps: 'transform' }, at)
+      .fromTo(parts(c), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: .9, ease: 'expo.out', stagger: .06 }, at + .35);
+  });
+})();
+
+
+/* ================= Hero: particle morph (WebGL2) =================
+   ~37k points gather into Nabat forms (leaf, terrain, planet, survey drone, nested-leaf geometry).
+   Each morph: staggered smootherstep per point, a brief outward throw and a sine-field swirl.
+   Pointer leaves velocity "brushes" that smear points in screen space. Click = next form. */
+(() => {
+  const cv = document.querySelector('.hero__particles');
+  if (!cv) return;
+  const gl = cv.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true, depth: false, powerPreference: 'high-performance' });
+  if (!gl) { cv.parentElement.classList.add('no-gl'); return; }
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const N = 36864;
+
+  /* ---------- point clouds ---------- */
+  const prng = (s) => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  // Brand leaf outline (Figma "Geometry": rounded top-left and bottom-right, R ≈ .46 of side), unit square centred at 0
+  function leafPoly(R = .46, n = 360) {
+    const P = [], arc = (cx, cy, a0, a1, k) => { for (let i = 0; i <= k; i++) { const a = a0 + (a1 - a0) * i / k; P.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); } };
+    P.push([.5, .5], [.5, -.5 + R]); arc(.5 - R, -.5 + R, 0, -Math.PI / 2, n / 4); P.push([-.5, -.5], [-.5, .5 - R]);
+    arc(-.5 + R, .5 - R, Math.PI, Math.PI / 2, n / 4); P.push([.5, .5]);
+    const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    return { P, L, len: L[L.length - 1] };
+  }
+  function onPoly(pl, u) { const d = u * pl.len; let i = 1; while (i < pl.L.length - 1 && pl.L[i] < d) i++; const t = (d - pl.L[i - 1]) / (pl.L[i] - pl.L[i - 1] || 1), a = pl.P[i - 1], b = pl.P[i]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+  const inLeaf = (x, y, R = .46) => {
+    if (Math.abs(x) > .5 || Math.abs(y) > .5) return false;
+    if (x < -.5 + R && y > .5 - R) return Math.hypot(x - (-.5 + R), y - (.5 - R)) <= R;
+    if (x > .5 - R && y < -.5 + R) return Math.hypot(x - (.5 - R), y - (-.5 + R)) <= R;
+    return true;
+  };
+  const LEAF = leafPoly();
+  const SHAPES = {
+    leaf(r) {                                   // thick brand leaf: faces + rim
+      const o = new Float32Array(N * 3), S = 1.45, T = .075;
+      for (let i = 0; i < N; i++) {
+        let x, y, z;
+        if (r() < .3) { [x, y] = onPoly(LEAF, r()); z = (r() * 2 - 1) * T; }
+        else { do { x = r() - .5; y = r() - .5; } while (!inLeaf(x, y)); z = r() < .5 ? -T : T; }
+        o.set([x * S, y * S, z], i * 3);
+      }
+      return o;
+    },
+    terrain(r) {                                // dune / habitat relief
+      const o = new Float32Array(N * 3), h = (x, z) => .16 * Math.sin(2.2 * x + .6) * Math.cos(1.8 * z) + .08 * Math.sin(5.1 * x + 2.3 * z) + .05 * Math.cos(7.3 * z - 1.1 * x);
+      for (let i = 0; i < N; i++) { const x = (r() * 2 - 1) * .95, z = (r() * 2 - 1) * .95; o.set([x, h(x, z) - .05, z], i * 3); }
+      return o;
+    },
+    planet(r) {                                 // shell + latitude rings
+      const o = new Float32Array(N * 3), R = .78;
+      for (let i = 0; i < N; i++) {
+        let y = r() * 2 - 1; if (r() < .16) y = Math.round(y * 4) / 4 + (r() - .5) * .006;
+        const a = r() * Math.PI * 2, s = Math.sqrt(1 - y * y);
+        o.set([s * Math.cos(a) * R, y * R, s * Math.sin(a) * R], i * 3);
+      }
+      return o;
+    },
+    geometry(r) {                               // three nested leaves on a baseline (brand Graphic Language)
+      const o = new Float32Array(N * 3), sizes = [.3, .57, 1.06], x0 = -.92, y0 = -.53;
+      const parts = []; let x = x0;
+      sizes.forEach((s) => { parts.push({ s, x: x + s / 2, y: y0 + s / 2, w: LEAF.len * s }); x += s; });
+      const base = { w: (x0 + .3 + .57) - (x0 - .3) }, tot = parts.reduce((a, p) => a + p.w, 0) + base.w;
+      for (let i = 0; i < N; i++) {
+        let u = r() * tot, px, py;
+        if (u < base.w) { px = x0 - .3 + u; py = y0; }
+        else { u -= base.w; let p = parts[0]; for (const q of parts) { if (u <= q.w) { p = q; break; } u -= q.w; } const [a, b] = onPoly(LEAF, r()); px = p.x + a * p.s; py = p.y + b * p.s; }
+        o.set([px * .82 + .12, py * .82, (r() - .5) * .03], i * 3);
+      }
+      return o;
+    },
+    drone(r) {                                  // survey quadcopter: body, X arms, motors, spinning-rotor discs, gimbal, skids
+      const o = new Float32Array(N * 3), A = .62, ang = [1, 3, 5, 7].map((k) => k * Math.PI / 4);
+      const parts = [
+        [.16, () => { // rounded body shell
+          const u = r() * 2 - 1, a = r() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+          return [s * Math.cos(a) * .2, u * .065 + .02, s * Math.sin(a) * .28]; }],
+        [.12, () => { // four arms (thin tubes)
+          const t = ang[(r() * 4) | 0], d = .12 + r() * (A - .12), a = r() * Math.PI * 2, w = .016;
+          return [Math.cos(t) * d - Math.sin(t) * Math.cos(a) * w, .03 + Math.sin(a) * w, Math.sin(t) * d + Math.cos(t) * Math.cos(a) * w]; }],
+        [.08, () => { // motor cans
+          const t = ang[(r() * 4) | 0], a = r() * Math.PI * 2;
+          return [Math.cos(t) * A + Math.cos(a) * .045, .03 + r() * .07, Math.sin(t) * A + Math.sin(a) * .045]; }],
+        [.44, () => { // rotor discs: dense rim + faint swept blur + two blade bars
+          const t = ang[(r() * 4) | 0], k = r(), a = r() * Math.PI * 2, R = .34;
+          const rr = k < .45 ? R * (.97 + r() * .03) : k < .75 ? R * Math.sqrt(r()) : R * r();
+          const aa = k < .75 ? a : (r() < .5 ? 0 : Math.PI) + t * 2 + (r() - .5) * .08;
+          return [Math.cos(t) * A + Math.cos(aa) * rr, .11 + (k < .45 ? 0 : (r() - .5) * .006), Math.sin(t) * A + Math.sin(aa) * rr]; }],
+        [.08, () => { // camera gimbal sphere under the nose
+          const u = r() * 2 - 1, a = r() * Math.PI * 2, s = Math.sqrt(1 - u * u);
+          return [s * Math.cos(a) * .07, -.09 + u * .07, .2 + s * Math.sin(a) * .07]; }],
+        [.12, () => { // landing skids: two legs each side + rails
+          const side = r() < .5 ? -1 : 1, k = r();
+          if (k < .55) return [side * .17, -.2, (r() * 2 - 1) * .3];
+          const z = r() < .5 ? -.14 : .14, v = r();
+          return [side * (.1 + .07 * v), -.03 - .17 * v, z]; }],
+      ];
+      const cum = []; let c = 0; parts.forEach(([w]) => cum.push(c += w));
+      for (let i = 0; i < N; i++) { const q = r() * c; let j = 0; while (cum[j] < q) j++; const [x, y, z] = parts[j][1](); o.set([x * .74, y * .74 + .04, z * .74], i * 3); }
+      return o;
+    },
+    mangrove(r) {                               // mangrove: clustered canopy, trunk, arching prop roots, waterline
+      const o = new Float32Array(N * 3), W = -.42;   // waterline height
+      const blobs = []; { const g = prng(5); for (let k = 0; k < 9; k++) { const a = g() * Math.PI * 2, d = g() * .42; blobs.push([Math.cos(a) * d, .34 + g() * .2 - d * .25, Math.sin(a) * d * .8, .2 + g() * .12]); } }
+      const roots = []; { const g = prng(9); for (let k = 0; k < 14; k++) roots.push([g() * Math.PI * 2, .32 + g() * .3, -.05 - g() * .2]); }
+      const parts = [
+        [.5, () => { const b = blobs[(r() * blobs.length) | 0], u = r() * 2 - 1, a = r() * Math.PI * 2, s = Math.sqrt(1 - u * u), k = Math.cbrt(r()) * .25 + .75;   // canopy clumps (shell-weighted)
+          return [b[0] + s * Math.cos(a) * b[3] * k, b[1] + u * b[3] * .7 * k, b[2] + s * Math.sin(a) * b[3] * k]; }],
+        [.08, () => { const t = r(), a = r() * Math.PI * 2, w = .035 - t * .015;                              // trunk
+          return [Math.cos(a) * w + Math.sin(t * 3) * .02, -.1 + t * .45, Math.sin(a) * w]; }],
+        [.06, () => { const t = r(), b = (r() < .5 ? -1 : 1) * (.6 + r() * .6), a = r() * Math.PI * 2;      // branches into canopy
+          return [Math.sin(b) * t * .3 + Math.cos(a) * .012, .2 + t * .22, Math.cos(b) * t * .2 + Math.sin(a) * .012]; }],
+        [.24, () => { const rt = roots[(r() * roots.length) | 0], t = r(), a = r() * Math.PI * 2;           // arching prop roots
+          const d = rt[1] * t, y = rt[2] + Math.sin(t * Math.PI * .55) * .12 - t * t * (rt[2] - W + .12);
+          return [Math.cos(rt[0]) * d + Math.cos(a) * .008, y, Math.sin(rt[0]) * d * .8 + Math.sin(a) * .008]; }],
+        [.12, () => { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * .78;                                   // water surface ripples
+          const ring = Math.round(d * 9) / 9; const dd = r() < .6 ? ring + (r() - .5) * .01 : d;
+          return [Math.cos(a) * dd, W, Math.sin(a) * dd * .8]; }],
+      ];
+      const cum = []; let c = 0; parts.forEach(([w]) => cum.push(c += w));
+      for (let i = 0; i < N; i++) { const q = r() * c; let k = 0; while (cum[k] < q) k++; const [x, y, z] = parts[k][1](); o.set([x * .86, y * .86 - .02, z * .86], i * 3); }
+      return o;
+    },
+  };
+  const ORDER = ['leaf', 'terrain', 'mangrove', 'drone', 'planet', 'geometry'], TILT = { leaf: .18, terrain: .62, mangrove: .22, drone: .42, planet: .3, geometry: .08 };
+  const cache = {}; const shape = (k) => cache[k] || (cache[k] = SHAPES[k](prng(k.length * 7919 + 3)));
+  const cloud = (() => { const r = prng(11), o = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const y = r() * 2 - 1, a = r() * Math.PI * 2, s = Math.sqrt(1 - y * y), d = 1.3 + r() * 1.5; o.set([s * Math.cos(a) * d, y * d * .7, s * Math.sin(a) * d * .6], i * 3); } return o; })();
+
+  /* ---------- GL ---------- */
+  const VS = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aA; layout(location=1) in vec3 aB;
+uniform mat4 uP; uniform mat3 uR; uniform float uT, uMix, uDist, uPx, uMin, uAsp;
+uniform vec4 uBrush[6];
+out float vA; out float vG;
+uint hsh(uint x){ x ^= x >> 16; x *= 0x7feb352dU; x ^= x >> 15; x *= 0x846ca68bU; x ^= x >> 16; return x; }
+float rnd(uint x){ return float(hsh(x) >> 8) / 16777216.0; }
+vec3 swirl(vec3 q, float t){ return .5 * vec3(sin(q.y*2.1+t)+sin(q.z*3.3-t*.6+q.x), sin(q.x*2.5-t*.9)+sin(q.z*2.7+t*.5+q.y), sin(q.x*3.1+t*.4)+sin(q.y*3.5-t)); }
+void main(){
+  uint id = uint(gl_VertexID);
+  float r1 = rnd(id*3u+17u), r2 = rnd(id*5u+29u), r3 = rnd(id*11u+71u), r4 = rnd(id*17u+113u);
+  float e = clamp(uMix*1.6 - r1*.6, 0., 1.); e = e*e*e*(e*(e*6.-15.)+10.);
+  float fly = sin(3.14159265*e);
+  vec3 rv = vec3(r2, r3, r4)*2. - 1.;
+  float thrown = (1. - exp(-uMix*9.)) * (1. - e);
+  vec3 p = mix(aA, aB, e) + rv*fly*.17 + normalize(aA*1.2 + rv*.6 + 1e-4)*thrown*.45*(.1 + .9*r2*r2) + swirl(aA*1.7 + rv*.3, uT*1.2)*thrown*.1;
+  p = uR * p;
+  float shade = clamp(.6 + .45*p.z, .3, 1.);
+  p += swirl(p*2. + r2*3., uT*.2) * .004;
+  vec4 c = uP * vec4(p.xy, p.z - uDist, 1.);
+  vec2 s = c.xy / c.w, asp = vec2(uAsp, 1.), push = vec2(0.);
+  for (int i = 0; i < 6; i++) { vec2 d = (s - uBrush[i].xy)*asp; vec2 v = uBrush[i].zw; push += (v + vec2(-v.y, v.x)*(r2 - .5)*1.3) * exp(-dot(d, d)*20.) * (.45 + 1.1*r1); }
+  c.xy += push/asp*c.w;
+  float g = pow(max(0., sin(uT*(.6 + r3*2.2) + r4*6.2832)), 60.);
+  float sz = uPx*(.75 + .5*r3)/c.w*(1. + 1.5*g);
+  vec2 ndc = c.xy/c.w;
+  vA = .62 * shade * min(1., sz/uMin) * (1. - .25*fly) * smoothstep(1., .82, max(abs(ndc.x), abs(ndc.y))) * (1. + .6*g);
+  vG = g;
+  gl_PointSize = max(sz, uMin);
+  gl_Position = c;
+}`;
+  const FS = `#version 300 es
+precision highp float;
+in float vA; in float vG; uniform vec3 uInk, uGlow; out vec4 o;
+void main(){ float r = length(gl_PointCoord*2. - 1.); float k = min(1., vA*(1. - smoothstep(.4, 1., r))); o = vec4(mix(uInk, uGlow, vG)*k, k); }`;
+  const prog = gl.createProgram();
+  for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(sh)); cv.parentElement.classList.add('no-gl'); return; } gl.attachShader(prog, sh); }
+  gl.linkProgram(prog); gl.useProgram(prog);
+  const U = {}; for (let i = 0, n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS); i < n; i++) { const u = gl.getActiveUniform(prog, i); U[u.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(prog, u.name); }
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const bufA = gl.createBuffer(), bufB = gl.createBuffer();
+  [[bufA, 0], [bufB, 1]].forEach(([b, l]) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 0, 0); });
+  const upload = (b, d) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); };
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const hex = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+
+  /* ---------- state ---------- */
+  const st = { t0: performance.now() / 1000, last: 0, mixT0: 0, dur: 2.4, cur: cloud, idx: -1, yaw: .4, tilt: .3, tiltT: .3, px: 0, py: 0, ptr: { x: 0, y: 0, in: false }, brush: Array.from({ length: 6 }, () => [9, 9, 0, 0]), bi: 0, raf: 0, vis: true, next: 0, W: 1, H: 1, dpr: 1 };
+  const now = () => performance.now() / 1000 - st.t0;
+  upload(bufA, cloud); upload(bufB, cloud);
+  function morph(k) { const to = shape(k); upload(bufA, st.cur); upload(bufB, to); st.cur = to; st.mixT0 = now(); st.tiltT = TILT[k]; }
+  function next() { if (now() - st.mixT0 < st.dur && st.idx >= 0) return; st.idx = (st.idx + 1) % ORDER.length; morph(ORDER[st.idx]); st.next = now() + st.dur + 3.2; }
+
+  function size() { st.dpr = Math.min(devicePixelRatio || 1, 2); const r = cv.getBoundingClientRect(); st.W = Math.max(1, Math.round(r.width * st.dpr)); st.H = Math.max(1, Math.round(r.height * st.dpr)); cv.width = st.W; cv.height = st.H; }
+  new ResizeObserver(size).observe(cv); size();
+  addEventListener('pointermove', (e) => {
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = -((e.clientY - r.top) / r.height * 2 - 1), inside = Math.abs(x) <= 1 && Math.abs(y) <= 1;
+    if (inside && st.ptr.in) { let vx = (x - st.ptr.x) * 2.2, vy = (y - st.ptr.y) * 2.2; const m = Math.hypot(vx, vy); if (m > .25) { vx *= .25 / m; vy *= .25 / m; } if (m > .002) { st.brush[st.bi] = [x, y, vx, vy]; st.bi = (st.bi + 1) % 6; } }
+    Object.assign(st.ptr, { x, y, in: inside });
+  }, { passive: true });
+  cv.addEventListener('click', () => { st.next = 0; next(); });
+
+  const FOV = Math.tan(15 * Math.PI / 180);
+  function frame() {
+    const t = now(), dt = Math.min(.05, t - (st.last || t)); st.last = t;
+    if (!reduce && st.idx >= 0 && t > st.next) next();
+    const asp = st.W / st.H, dist = 3.45;
+    st.yaw += dt * (reduce ? .08 : .32);
+    st.tilt += (st.tiltT - st.tilt) * (1 - Math.exp(-dt * 2));
+    const tx = st.ptr.in ? st.ptr.x : 0, ty = st.ptr.in ? st.ptr.y : 0;
+    st.px += (tx * .12 - st.px) * (1 - Math.exp(-dt * 3)); st.py += (-ty * .1 - st.py) * (1 - Math.exp(-dt * 3));
+    for (const b of st.brush) { b[2] *= Math.exp(-dt * 3.5); b[3] *= Math.exp(-dt * 3.5); }
+    const yw = st.yaw + st.px, pt = st.tilt + st.py, cy = Math.cos(yw), sy = Math.sin(yw), cx = Math.cos(pt), sx = Math.sin(pt);
+    // R = Rx(pt) * Ry(yw), column-major
+    const R = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
+    const f = 1 / FOV, nr = .05, fr = 50;
+    const P = [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (fr + nr) / (nr - fr), -1, 0, 0, 2 * fr * nr / (nr - fr), 0];
+    gl.viewport(0, 0, st.W, st.H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniformMatrix4fv(U.uP, false, P); gl.uniformMatrix3fv(U.uR, false, R);
+    gl.uniform1f(U.uT, reduce ? t * .3 : t); gl.uniform1f(U.uMix, Math.min(1, (t - st.mixT0) / st.dur)); gl.uniform1f(U.uDist, dist);
+    gl.uniform1f(U.uPx, .0062 * st.H / (2 * FOV)); gl.uniform1f(U.uMin, st.dpr); gl.uniform1f(U.uAsp, asp);
+    gl.uniform4fv(U.uBrush, st.brush.flat()); gl.uniform3fv(U.uInk, hex('#246c5f')); gl.uniform3fv(U.uGlow, hex('#63d487'));
+    gl.drawArrays(gl.POINTS, 0, N);
+  }
+  function loop() { st.raf = 0; if (!st.vis || document.hidden) return; frame(); st.raf = requestAnimationFrame(loop); }
+  const wake = () => { if (!st.raf && st.vis && !document.hidden) st.raf = requestAnimationFrame(loop); };
+  new IntersectionObserver(([e]) => { st.vis = e.isIntersecting; wake(); }).observe(cv);
+  document.addEventListener('visibilitychange', wake);
+  setTimeout(next, reduce ? 0 : 450);   // cloud gathers into the first form
+  wake();
+})();
+
+/* ================= Task-specific AI models: chips cascade, title wipe, screens glide ================= */
+(() => {
+  const sec = document.querySelector('.models');
+  if (!sec || !window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const chips = sec.querySelectorAll('.mchip'), track = sec.querySelector('.models__track');
+  const tl = gsap.timeline({ scrollTrigger: { trigger: sec, start: 'top 85%', once: true } });
+  tl.fromTo(sec.querySelector('.pill'), { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: .8, ease: 'expo.out' })
+    .fromTo('.models__title', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 1.2, ease: 'expo.inOut' }, .1)
+    .fromTo('.models__spark', { scale: 0, rotate: -180 }, { scale: 1, rotate: 0, duration: 1, ease: 'back.out(2)' }, .8)
+    .fromTo(chips, { autoAlpha: 0, y: 18, scale: .94, filter: 'blur(6px)' },
+      { autoAlpha: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: .8, ease: 'expo.out', stagger: { each: .045, from: 'start' }, clearProps: 'filter,transform' }, .5)
+    .fromTo(sec.querySelectorAll('.mchip img'), { scale: 0, rotate: -90 }, { scale: 1, rotate: 0, duration: .6, ease: 'back.out(2.4)', stagger: .045 }, .7)
+    .fromTo('.models__strip', { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: 1.4, ease: 'expo.inOut' }, .6);
+  // hold the models block fully on screen before the orbit block (tech__v) arrives
+  // hold the block while the screens play through: ~0.55 viewport of scroll per screen, so each one lingers
+  const shots = [...sec.querySelectorAll('.mshot')], strip = sec.querySelector('.models__strip');
+  // pin a plain wrapper: the block itself stays free to take the shared exit transform without fighting the pin
+  let mHold = sec.parentElement.classList.contains('models-hold') ? sec.parentElement : null;
+  if (!mHold) { mHold = document.createElement('div'); mHold.className = 'models-hold'; sec.before(mHold); mHold.appendChild(sec); }
+  const pinST = ScrollTrigger.create({ trigger: mHold, start: () => sec.offsetHeight < innerHeight ? 'bottom bottom' : 'top top',
+    end: () => '+=' + Math.round(innerHeight * (.4 + shots.length * .55)), pin: mHold, pinSpacing: true, invalidateOnRefresh: true });
+  ScrollTrigger.sort(); ScrollTrigger.refresh();
+  // each screen opens from its top-left corner as it reaches the centre and folds back towards it as it leaves,
+  // so the top-left of every screenshot (title bar, panels) always stays in view
+  const shape = () => {
+    const sr = strip.getBoundingClientRect(), cx = sr.left + sr.width / 2;
+    shots.forEach((f) => {
+      const r = f.getBoundingClientRect(), d = Math.min(1, Math.abs(r.left + r.width / 2 - cx) / (sr.width * .7));
+      const e = d * d * (3 - 2 * d), R = 28 + e * 120;
+      f.style.clipPath = `inset(0% ${(e * 34).toFixed(2)}% ${(e * 30).toFixed(2)}% 0% round 0 ${R.toFixed(1)}px 0 ${R.toFixed(1)}px)`;
+      f.style.transform = `scale(${(1 - e * .08).toFixed(4)})`;
+      f.style.opacity = (1 - e * .7).toFixed(3);
+      f.querySelector('img').style.transform = `scale(${(1 + e * .06).toFixed(4)})`;
+    });
+  };
+  gsap.fromTo(track, { x: () => sec.clientWidth * .3 }, { x: () => -(track.scrollWidth - sec.clientWidth * .7), ease: 'none',
+    scrollTrigger: { trigger: sec, start: 'top 60%', end: () => pinST.end, scrub: 1.2, invalidateOnRefresh: true }, onUpdate: shape });
+  shape(); addEventListener('resize', shape);
+})();
+
+/* ================= Ecosystem focus: hover reveals the analysis layer (heatmap / elevation) ================= */
+(() => {
+  document.querySelectorAll('.eco').forEach((card) => {
+    const v = card.querySelector('.eco__v'); if (!v) return;
+    const pos = (e) => { const r = card.getBoundingClientRect(); card.style.setProperty('--mx', (e.clientX - r.left) + 'px'); card.style.setProperty('--my', (e.clientY - r.top) + 'px'); };
+    card.addEventListener('mouseenter', (e) => { pos(e); if (!v.getAttribute('src')) v.src = v.dataset.src; v.play().catch(() => {}); card.classList.add('is-live'); });
+    card.addEventListener('mousemove', pos);
+    card.addEventListener('mouseleave', (e) => { pos(e); card.classList.remove('is-live'); setTimeout(() => !card.classList.contains('is-live') && v.pause(), 900); });
+  });
+})();
+
+/* ================= One exit for every block =================
+   As a block's last third leaves the top of the screen it recedes the same way everywhere:
+   a gentle settle back (scale .95, anchored at its bottom), the brand leaf corners (0 R 0 R) growing in,
+   a soft fade. Scrubbed to scroll, so it reverses. Pinned film sections (story, orbit, stack) keep their own endings. */
+(() => {
+  if (!window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const blocks = ['.hero', '.mission', '.platform__intro', '.services', '.solutions', '.focus', '.cases', '.video', '.team', '.insights', '.partners'];
+  const ease = 'power1.inOut';
+  // pinned blocks get the same exit, TIMED by their pin wrapper (so it starts only once the pinned stretch is over)
+  // but APPLIED to the block itself: a transform/filter on the wrapper would become the containing block of the
+  // position: fixed pin and push it sideways while it re-pins on the way back up
+  const pinned = ['.pipeline', '.alma', '.models', '.tech__pin'].map((s) => {
+    const el = document.querySelector(s); if (!el) return null;
+    return { el, trig: el.closest('.pin-spacer') || el };
+  }).filter(Boolean);
+  [...blocks.map((s) => ({ el: document.querySelector(s) })).map((o) => ({ ...o, trig: o.el })), ...pinned].forEach(({ el, trig }) => {
+    if (!el) return;
+    el.style.transformOrigin = '100% 0%';
+    // styles exist only while the exit is running: an idle transform on a wrapper would become the containing
+    // block for pinned (position: fixed) children and shift them, so clear everything before the start point
+    const clear = () => gsap.set(el, { clearProps: 'transform,clipPath,opacity,visibility,filter' });
+    // geometric exit, no blur, no soft fade: the block folds into a brand leaf (0 R 0 R) that retracts into its
+    // top-right corner. The bottom edge rises and the left edge sweeps right (the bottom leading), the leaf
+    // corners grow as it shrinks, and the whole block settles back slightly toward that same corner.
+    const R = () => Math.min(260, el.offsetWidth * .16);
+    gsap.timeline({ scrollTrigger: { trigger: trig, start: 'bottom 85%', end: 'bottom 5%', scrub: .7, invalidateOnRefresh: true,
+        onLeaveBack: clear, onRefresh: (st) => st.progress === 0 && clear() } })
+      .fromTo(el, { clipPath: 'inset(-20% -12% -20% -12% round 0px 0px 0px 0px)' },
+        { clipPath: () => `inset(0% 0% 100% 38% round 0px ${R()}px 0px ${R()}px)`, ease: 'power3.in', duration: 1, immediateRender: false }, 0)
+      .fromTo(el, { y: 0, scale: 1 }, { y: -40, scale: .94, ease: 'power2.in', duration: 1, immediateRender: false }, 0)
+      .set(el, { autoAlpha: 0 }, .999);
+  });
+})();
+
+/* ================= NabatOS Sites panel: filter chips, sortable columns, row hover moves the footage ================= */
+(() => {
+  const ui = document.querySelector('.story__ui'); if (!ui) return;
+  const table = ui.querySelector('.sp__table'), head = table.querySelector('.sp__head'), cv = document.querySelector('.story__video');
+  const num = (t) => parseFloat(String(t).replace(/[^0-9.]/g, '')) || 0;
+  const rows = [...table.querySelectorAll('.sp__row:not(.sp__head)')].map((el, i) => ({
+    el, i,
+    site: el.querySelector('.sp__site b').textContent.trim(),
+    type: el.querySelector('.sp__site small').textContent.toLowerCase(),
+    area: num(el.querySelector('.sp__area').textContent),
+    planted: num(el.querySelector('.sp__pl small').textContent),
+    saplings: num(el.querySelector('.sp__sap').textContent),
+    survival: num(el.querySelector('.sp__sv').textContent),
+  }));
+  const COL = { '.sp__site': 'site', '.sp__area': 'area', '.sp__pl': 'planted', '.sp__sap': 'saplings', '.sp__sv': 'survival' };
+  const NAME = { site: 'site', area: 'area', planted: 'planted', saplings: 'saplings', survival: 'severity' };
+  let filter = 'all', key = 'survival', dir = 1;                     // default: severity = lowest survival first
+  const visible = (r) => filter === 'all' || (filter === 'low' && r.survival < 75) || (filter === 'coastal' && r.type.includes('coastal')) || (filter === 'desert' && r.type.includes('desert'));
+
+  // header cells become sort buttons
+  Object.entries(COL).forEach(([sel, k]) => {
+    const c = head.querySelector(sel); if (!c) return;
+    c.classList.add('sp__th'); c.dataset.k = k; c.setAttribute('role', 'button'); c.tabIndex = 0;
+    c.insertAdjacentHTML('beforeend', '<i class="sp__ar" aria-hidden="true"></i>');
+    const act = () => { if (key === k) dir = -dir; else { key = k; dir = k === 'site' ? 1 : -1; } apply(); };
+    c.addEventListener('click', act); c.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), act()));
+  });
+  ui.querySelector('.sp__sort').addEventListener('click', () => { key = 'survival'; dir = 1; apply(); });
+  ui.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { filter = b.dataset.f; apply(); }));
+
+  function apply() {
+    // FLIP: remember positions, reorder, animate from the old place
+    const before = new Map(rows.map((r) => [r.el, r.el.getBoundingClientRect().top]));
+    const sorted = rows.slice().sort((a, b) => {
+      const va = a[key], vb = b[key];
+      return (typeof va === 'string' ? va.localeCompare(vb) : va - vb) * dir || a.i - b.i;
+    });
+    sorted.forEach((r) => table.appendChild(r.el));
+    rows.forEach((r) => r.el.classList.toggle('is-hidden', !visible(r)));
+    sorted.forEach((r) => { const d = before.get(r.el) - r.el.getBoundingClientRect().top; if (Math.abs(d) > 1 && visible(r)) r.el.animate([{ transform: `translateY(${d}px)` }, { transform: 'translateY(0)' }], { duration: 650, easing: 'cubic-bezier(.16,1,.3,1)' }); });
+    // UI state
+    ui.querySelectorAll('[data-f]').forEach((b) => b.classList.toggle('is-on', b.dataset.f === filter));
+    head.querySelectorAll('.sp__th').forEach((c) => { c.classList.toggle('is-sorted', c.dataset.k === key); c.querySelector('.sp__ar').textContent = c.dataset.k === key ? (dir > 0 ? '▲' : '▼') : ''; });
+    ui.querySelector('.sp__sort').textContent = `Sorted by ${NAME[key]} ${dir > 0 ? '▴' : '▾'}`;
+    // summary cards follow the filter: <60% need attention, 60–74% at risk, ≥75% healthy
+    const vis = rows.filter(visible), n = (f) => vis.filter(f).length;
+    const [att, risk, ok] = ui.querySelectorAll('.sp__stat b');
+    [[att, n((r) => r.survival < 60)], [risk, n((r) => r.survival >= 60 && r.survival < 75)], [ok, n((r) => r.survival >= 75)]].forEach(([el, v]) => {
+      if (el.textContent !== String(v)) { el.textContent = v; el.animate([{ transform: 'translateY(40%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, easing: 'cubic-bezier(.16,1,.3,1)' }); }
+    });
+  }
+  apply();
+
+  // hovering a site nudges the footage to a different framing of the same frame
+  const SPOT = [[-3, -2], [3, -1.5], [-2, 2.2], [2.6, 2], [0, -3], [-3.4, .6], [3.4, 0], [1.2, 3], [-1.2, -1.2], [2, -2.6]];
+  rows.forEach((r) => {
+    r.el.addEventListener('mouseenter', () => { const [x, y] = SPOT[r.i % SPOT.length]; cv.style.translate = `${x}% ${y}%`; cv.style.scale = '1.06'; });
+  });
+  table.addEventListener('mouseleave', () => { cv.style.translate = '0% 0%'; cv.style.scale = '1'; });
+})();
+
+/* Mission divider: draws down as the block arrives, retracts downward as it leaves */
+(() => {
+  const ln = document.querySelector('.mission__line');
+  if (!ln || !window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  gsap.timeline({ scrollTrigger: { trigger: '.mission', start: 'top 80%', end: 'bottom 20%', scrub: .8 } })
+    .fromTo(ln, { scaleY: 0, transformOrigin: '50% 0%' }, { scaleY: 1, ease: 'power2.inOut', duration: .35 })
+    .to({}, { duration: .3 })
+    .set(ln, { transformOrigin: '50% 100%' })
+    .to(ln, { scaleY: 0, ease: 'power2.inOut', duration: .35 });
+})();
+
+/* ================= Alma · Intelligence layer: ONE masked sequence =================
+   Everything in the card resolves as a single choreography, each piece revealed through a mask:
+   label wipes open → title and copy rise line by line → the viewer opens from its base while the
+   image settles → controls → the four stats wipe up in turn. Plays once the card has settled, reverses on the way back. */
+(() => {
+  const alma = document.querySelector('.alma');
+  if (!alma || !window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const q = (s) => alma.querySelector(s), qa = (s) => [...alma.querySelectorAll(s)];
+  const texts = ['.alma__title', '.alma__lead', '.alma__body'].map(q).filter(Boolean);
+  texts.forEach((el) => { el.dataset.src = el.textContent.trim().replace(/\s+/g, ' '); });
+
+  function splitLines(el) {
+    const words = el.dataset.src.split(' ');
+    el.innerHTML = words.map((w) => `<span class="mw" style="display:inline-block">${w}</span>`).join(' ');
+    const groups = []; let top = null;
+    el.querySelectorAll('.mw').forEach((w) => { const t = w.offsetTop; if (top === null || Math.abs(t - top) > 4) { groups.push([]); top = t; } groups[groups.length - 1].push(w.textContent); });
+    el.innerHTML = groups.map((g) => `<span class="mline"><span class="mline__i">${g.join(' ')}</span></span>`).join('');
+    return [...el.querySelectorAll('.mline__i')];
+  }
+
+  let tl, st;
+  function build() {
+    const p = tl ? tl.progress() : 0;
+    if (tl) { tl.kill(); st && st.kill(); }
+    const [title, lead, body] = texts.map(splitLines);
+    const frame = q('.alma__frame'), img = q('.alma__img'), stats = qa('.stat');
+    tl = gsap.timeline({ paused: true, defaults: { ease: 'expo.out' } })
+      .fromTo(q('.pill'), { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .9, ease: 'expo.inOut' }, 0)
+      .fromTo(q('.alma__dots'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.2, ease: 'power2.out' }, 0)
+      .fromTo(title, { yPercent: 110 }, { yPercent: 0, duration: 1.2 }, .15)
+      .fromTo(lead, { yPercent: 110 }, { yPercent: 0, duration: 1.1, stagger: .07 }, .3)
+      .fromTo(body, { yPercent: 110 }, { yPercent: 0, duration: 1, stagger: .05 }, .5)
+      .fromTo(frame, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.3, ease: 'expo.inOut' }, .25)
+      .fromTo(img, { scale: 1.22 }, { scale: 1, duration: 1.8 }, .35)
+      .fromTo([q('.av__tabs'), q('.av__cap')], { clipPath: 'inset(0% 0% 100% 0%)', yPercent: 40 }, { clipPath: 'inset(0% 0% 0% 0%)', yPercent: 0, duration: .9, stagger: .08 }, 1.0)
+      .fromTo(stats, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'expo.inOut', stagger: .09 }, .75)
+      .fromTo(stats.map((s) => s.querySelector('div')), { yPercent: 60, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1, stagger: .09 }, 1.05)
+      .fromTo(stats.map((s) => s.querySelector('.stat__ic')), { scale: .6, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .9, stagger: .09 }, 1.0)
+      .fromTo(q('.alma__glow6'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.4, ease: 'power2.out' }, 1.1);
+    tl.progress(p);
+    st = ScrollTrigger.create({ trigger: alma, start: 'top 85%', end: 'bottom top',
+      onEnter: () => tl.timeScale(1.6).play(), onLeaveBack: () => tl.timeScale(2).reverse() });
+    if (st.progress > 0 && p === 0) tl.progress(1);
+  }
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+    build();
+    let w = innerWidth, t;
+    addEventListener('resize', () => { if (innerWidth === w) return; w = innerWidth; clearTimeout(t); t = setTimeout(build, 200); });
+  });
+})();
+
+/* Alma dots follow the cursor: the grid shows only inside a soft circle that trails the mouse,
+   grows in on enter and closes on leave */
+(() => {
+  const card = document.querySelector('.alma'), dots = card && card.querySelector('.alma__dots');
+  if (!dots || !window.gsap || !matchMedia('(hover: hover)').matches) return;
+  const s = { x: 0, y: 0, r: 0 };
+  const apply = () => { dots.style.setProperty('--mx', s.x.toFixed(1) + 'px'); dots.style.setProperty('--my', s.y.toFixed(1) + 'px'); dots.style.setProperty('--r', s.r.toFixed(1) + 'px'); };
+  const toX = gsap.quickTo(s, 'x', { duration: .9, ease: 'power3.out', onUpdate: apply });
+  const toY = gsap.quickTo(s, 'y', { duration: .9, ease: 'power3.out', onUpdate: apply });
+  const pos = (e) => { const r = dots.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  card.addEventListener('pointerenter', (e) => {
+    const [x, y] = pos(e); s.x = x; s.y = y; toX(x); toY(y);
+    gsap.to(s, { r: 280, duration: 1.1, ease: 'expo.out', overwrite: 'auto', onUpdate: apply });
+  });
+  card.addEventListener('pointermove', (e) => { const [x, y] = pos(e); toX(x); toY(y); });
+  card.addEventListener('pointerleave', () => gsap.to(s, { r: 0, duration: .8, ease: 'power3.inOut', overwrite: 'auto', onUpdate: apply }));
+  apply();
+})();

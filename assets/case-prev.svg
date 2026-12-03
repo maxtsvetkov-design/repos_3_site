@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="button-previous-slide">
+<rect x="0.5" y="0.5" width="35" height="35" rx="7.5" stroke="#29282B" stroke-opacity="0.5"/>
+<path id="button-previous-slide-icon" d="M25 18H11M18 11L11 18L18 25" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#29282B"/>
+</g>
+</svg>

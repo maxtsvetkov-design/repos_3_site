@@ -1,0 +1,31 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="251.276" height="152" viewBox="0 0 251.276 152" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="6" style="mix-blend-mode:plus-lighter">
+<mask id="mask0_0_83" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="252" height="152">
+<rect id="icon-background" x="1" y="1" width="249.276" height="150" stroke-width="2" stroke="url(#paint0_linear_0_83)"/>
+</mask>
+<g mask="url(#mask0_0_83)">
+<g id="hero-section-dot-02" filter="url(#filter0_f_0_83)">
+<ellipse cx="129.141" cy="2" rx="141.155" ry="143" fill="#82FFD9" fill-opacity="0.92"/>
+</g>
+<g id="hero-section-dot-03" filter="url(#filter1_f_0_83)">
+<ellipse cx="129.642" cy="6.5" rx="70.5775" ry="68.5" fill="#5DFF91"/>
+</g>
+</g>
+</g>
+<defs>
+<filter id="filter0_f_0_83" x="-126.357" y="-255.344" width="510.997" height="514.687" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="57.1718" result="effect1_foregroundBlur_0_83"/>
+</filter>
+<filter id="filter1_f_0_83" x="46.5336" y="-74.5308" width="166.217" height="162.062" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="6.26541" result="effect1_foregroundBlur_0_83"/>
+</filter>
+<linearGradient id="paint0_linear_0_83" x1="125.638" y1="0" x2="126.356" y2="152.006" gradientUnits="userSpaceOnUse">
+<stop stop-color="#B638FF"/>
+<stop offset="1" stop-color="#7350FF"/>
+</linearGradient>
+</defs>
+</svg>

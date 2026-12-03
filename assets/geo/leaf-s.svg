@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="208.802" height="204.375" viewBox="0 0 208.802 204.375" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="stroke0_0_9" fill="white">
+<path d="M208.802 0V111.813C208.802 162.599 165.426 204.375 112.694 204.375H0V93.3818C6.05597e-05 42.1856 43.8019 0 96.534 0H208.802Z"/>
+</mask>
+<path id="Union" d="M208.802 0V111.813C208.802 162.599 165.426 204.375 112.694 204.375H0V93.3818C6.05597e-05 42.1856 43.8019 0 96.534 0H208.802Z" stroke-width="4" stroke="#111512" mask="url(#stroke0_0_9)"/>
+</svg>
