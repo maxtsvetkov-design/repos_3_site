@@ -193,9 +193,9 @@
   heroTl
     .add(() => window.__navIntro && window.__navIntro(), 0)
     .from('.hero__dots span', { scaleX: 0, transformOrigin: 'left', stagger: .1, duration: .8 }, '<.2')
-    .from(heroWords, { yPercent: 115, rotate: 4, duration: 1.3, stagger: .07 }, '<')
-    .from('.hero__sub', { y: 30, autoAlpha: 0, duration: 1 }, '-=.9')
-    .from('.hero .btn-cta', { y: 30, autoAlpha: 0, duration: 1 }, '-=.8')
+    .from(heroWords, { yPercent: 105, duration: 1.4, stagger: .045, ease: 'power3.out' }, '<')
+    .from('.hero__sub', { y: 12, autoAlpha: 0, duration: 1 }, '-=.9')
+    .from('.hero .btn-cta', { y: 12, autoAlpha: 0, duration: 1 }, '-=.8')
     .from('.hero__media', { autoAlpha: 0, duration: 1.6, ease: 'power2.out' }, .2);
   gsap.to('.hero__media', { yPercent: 10, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .8 } });
 
@@ -221,24 +221,24 @@
     ScrollTrigger.create({ trigger, start: opts.start || 'top 88%', end: opts.end || 'bottom 10%', onEnter: () => show(1), onEnterBack: () => show(-1) });
     ScrollTrigger.create({ trigger, start: 'top bottom', end: 'bottom top', onLeave: () => hide(1), onLeaveBack: () => hide(-1) });
   }
-  const IN = { ease: 'expo.out' };
+  const IN = { ease: 'power3.out' };   // calm deceleration, no snap
 
   /* ---------- Heading mask reveals ---------- */
   $$('[data-reveal-heading]').forEach((h) => {
-    twoWay(splitWords(h), h, { yPercent: 115 }, { yPercent: 0, duration: 1.1, ...IN }, { stagger: .06 });
+    twoWay(splitWords(h), h, { yPercent: 45, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1.3, ...IN }, { stagger: .035 });
   });
   $$('[data-reveal-text]').forEach((h) => {
-    twoWay(splitWords(h), h, { yPercent: 115 }, { yPercent: 0, duration: 1, ...IN }, { stagger: .02 });
+    twoWay(splitWords(h), h, { yPercent: 35, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1.2, ...IN }, { stagger: .01 });
   });
   $$('[data-fade], .eyebrow, .services__lead, .team__lead, .pipeline__lead, .video__text, .contact p, .btn-contact, .insights__all').forEach((el) => {
-    twoWay(el, el, { y: 36, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.1, ...IN });
+    twoWay(el, el, { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.2, ...IN });
   });
 
   /* ---------- Image clip reveals + parallax ---------- */
   $$('[data-clip]').forEach((el) => {
-    twoWay(el, el, { clipPath: 'inset(0% 0% 100% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.4, ease: 'expo.inOut' });
+    twoWay(el, el, { clipPath: 'inset(0% 0% 100% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.3, ease: 'power3.inOut' });
     const img = el.querySelector('img');
-    if (img && !img.hasAttribute('data-parallax')) twoWay(img, el, { scale: 1.2 }, { scale: 1, duration: 1.8, ...IN });
+    if (img && !img.hasAttribute('data-parallax')) twoWay(img, el, { scale: 1.05 }, { scale: 1, duration: 1.8, ...IN });
   });
   $$('[data-parallax]').forEach((img) => {
     const amt = Number(img.dataset.parallax);
@@ -251,11 +251,11 @@
   /* ---------- Staggered card entrances ---------- */
   $$('[data-stagger]').forEach((wrap) => {
     const items = Array.from(wrap.children).filter((c) => !c.matches('.alma__glow6'));
-    twoWay(items, wrap, { y: 80, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.2, ...IN }, { stagger: .1 });
+    twoWay(items, wrap, { y: 22, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.2, ...IN }, { stagger: .06 });
   });
-  twoWay('.member', '.team__marquee', { y: 60, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.1, ...IN }, { stagger: .06 });
-  twoWay('.cases__viewport', '.cases', { y: 60, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.4, ...IN }, { onShow: () => runCounters($$('[data-count]', slides[caseIndex])) });
-  twoWay('.footer__cols > *', '.footer__cols', { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, ...IN }, { stagger: .08 });
+  twoWay('.member', '.team__marquee', { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.2, ...IN }, { stagger: .04 });
+  twoWay('.cases__viewport', '.cases', { y: 18, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.3, ...IN }, { onShow: () => runCounters($$('[data-count]', slides[caseIndex])) });
+  twoWay('.footer__cols > *', '.footer__cols', { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, ...IN }, { stagger: .08 });
 
   /* ---------- NabatOS pinned stacked cards ---------- */
   const mm = gsap.matchMedia();
@@ -269,8 +269,8 @@
 
     // Methodology: no pin, no scroll-jacking — the six steps reveal in place as the card scrolls by
     steps.forEach((s) => s.style.setProperty('--p', 1));
-    twoWay(steps, pipeline.querySelector('.pipeline__grid'), { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, ...IN }, { stagger: .08 });
-    twoWay(steps.map((s) => s.querySelector('img')), pipeline.querySelector('.pipeline__grid'), { scale: .4, rotate: -30 }, { scale: 1, rotate: 0, duration: .9, ease: 'back.out(2)' }, { stagger: .08 });
+    twoWay(steps, pipeline.querySelector('.pipeline__grid'), { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.2, ...IN }, { stagger: .05 });
+    twoWay(steps.map((s) => s.querySelector('img')), pipeline.querySelector('.pipeline__grid'), { scale: .88, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 1.1, ease: 'power3.out' }, { stagger: .08 });
 
     // 2) pipeline stays fully visible; it only settles back a touch as Alma arrives (stacked deck)
     // (no settle-back: the pipeline keeps its edges; it leaves with the shared exit)
@@ -286,7 +286,7 @@
     return () => gsap.set(steps, { clearProps: 'all' });
   });
   mm.add('(max-width: 1180px), (max-height: 859px)', () => {
-    twoWay('.step', '.pipeline__grid', { y: 40, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, ...IN }, { stagger: .08 });
+    twoWay('.step', '.pipeline__grid', { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.2, ...IN }, { stagger: .05 });
     $$('.step').forEach((s) => s.style.setProperty('--p', 1));
   });
 

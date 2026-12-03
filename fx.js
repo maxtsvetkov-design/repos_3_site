@@ -71,7 +71,7 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
   window.__navIntro = () => {
     if (reduce || !window.gsap) return;
     if (desktop()) { open = true; setOpen(false, true); }
-    gsap.fromTo(pill, { y: -90, scale: .6, autoAlpha: 0 }, { y: 0, scale: 1, autoAlpha: 1, duration: 1.1, ease: 'expo.out', clearProps: 'transform' });
+    gsap.fromTo(pill, { y: -16, scale: .96, autoAlpha: 0 }, { y: 0, scale: 1, autoAlpha: 1, duration: 1.2, ease: 'power3.out', clearProps: 'transform' });
     setTimeout(() => !nav.classList.contains('is-compact') && setOpen(true), 650);
   };
 
@@ -186,7 +186,7 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
   if (techSeq) ScrollTrigger.create({ trigger: tech, start: 'top bottom', end: () => '+=' + innerHeight * 4.4, onUpdate: (st) => techSeq.set(st.progress) });
   const bgv = $('.tech__v', tech), steps = $$('.tech__chain li', tech), rail = $('.tech__chain ol', tech), cards = $$('.tech__card', tech);
   let cur = -1;
-  gsap.set(cards, { autoAlpha: 0, y: 50 });
+  gsap.set(cards, { autoAlpha: 0, y: 18 });
   function show(i) {
     if (i === cur) return; cur = i;
     cards.forEach((c, k) => {
@@ -194,7 +194,7 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
       if (on && !v.getAttribute('src')) v.src = v.dataset.src;
       if (on) v.play().catch(() => {}); else v.pause();
       gsap.to(c, on ? { autoAlpha: 1, y: 0, duration: 1.1, ease: 'expo.out', overwrite: true }
-                    : { autoAlpha: 0, y: 50, duration: .5, ease: 'power3.in', overwrite: true });
+                    : { autoAlpha: 0, y: 18, duration: .6, ease: 'power2.in', overwrite: true });
     });
     gsap.to(bgv, { filter: i ? 'brightness(.6) saturate(.85)' : 'brightness(1) saturate(1)', duration: .9, overwrite: 'auto' });
     steps.forEach((st, k) => { st.classList.toggle('is-on', k === i); st.classList.toggle('is-done', k < i); });
@@ -307,7 +307,7 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
   /* Sentences are computed straight from scroll (no paused tweens that cache start values),
      so exactly one sentence is ever on screen, in either scroll direction, from any reload position.
      In: words rise out of a soft blur one after another. Out: they lift away and dissolve, faster. */
-  const eIn = gsap.parseEase('expo.out'), eOut = gsap.parseEase('power2.in');
+  const eIn = gsap.parseEase('power3.out'), eOut = gsap.parseEase('power2.in');
   const ST_IN = .14, ST_OUT = .06;
   const wordState = new WeakMap();
   function sentence(ws, pin, pout) {
@@ -318,8 +318,8 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
       if (wordState.get(el) === key) return; wordState.set(el, key);
       el.style.opacity = o.toFixed(3);
       el.style.visibility = o > .001 ? 'visible' : 'hidden';
-      el.style.transform = `translate3d(0, ${((1 - a) * 55 - b * 40).toFixed(2)}%, 0)`;
-      const bl = (1 - a) * 10 + b * 8;
+      el.style.transform = `translate3d(0, ${((1 - a) * 22 - b * 16).toFixed(2)}%, 0)`;
+      const bl = 0;
       el.style.filter = bl > .05 ? `blur(${bl.toFixed(2)}px)` : 'none';
     });
   }
@@ -562,8 +562,8 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
     const img = c.querySelector('.sol__img'), inner = img.querySelectorAll(':scope > img, :scope > .sol__map');
     const at = i * .28;
     tl.add(() => c.classList.remove('is-pre'), at)
-      .fromTo(c, { autoAlpha: 0, y: 70, filter: 'blur(14px)' }, { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1.3, ease: 'expo.out', clearProps: 'filter,transform' }, at)
-      .fromTo(img, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.2, ease: 'expo.inOut', clearProps: 'clipPath' }, at)
+      .fromTo(c, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 1.3, ease: 'power3.out', clearProps: 'filter,transform' }, at)
+      .fromTo(img, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.3, ease: 'power3.inOut', clearProps: 'clipPath' }, at)
       .fromTo(inner, { scale: 1.3 }, { scale: 1, duration: 1.6, ease: 'expo.out', clearProps: 'transform' }, at)
       .fromTo(parts(c), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: .9, ease: 'expo.out', stagger: .06 }, at + .35);
   });
@@ -798,10 +798,10 @@ void main(){ float r = length(gl_PointCoord*2. - 1.); float k = min(1., vA*(1. -
   tl.fromTo(sec.querySelector('.pill'), { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: .8, ease: 'expo.out' })
     .fromTo('.models__title', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 1.2, ease: 'expo.inOut' }, .1)
     .fromTo('.models__spark', { scale: 0, rotate: -180 }, { scale: 1, rotate: 0, duration: 1, ease: 'back.out(2)' }, .8)
-    .fromTo(chips, { autoAlpha: 0, y: 18, scale: .94, filter: 'blur(6px)' },
-      { autoAlpha: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: .8, ease: 'expo.out', stagger: { each: .045, from: 'start' }, clearProps: 'filter,transform' }, .5)
+    .fromTo(chips, { autoAlpha: 0, y: 8, scale: .98 },
+      { autoAlpha: 1, y: 0, scale: 1, duration: 1, ease: 'power3.out', stagger: { each: .03, from: 'start' }, clearProps: 'transform' }, .5)
     .fromTo(sec.querySelectorAll('.mchip img'), { scale: 0, rotate: -90 }, { scale: 1, rotate: 0, duration: .6, ease: 'back.out(2.4)', stagger: .045 }, .7)
-    .fromTo('.models__strip', { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: 1.4, ease: 'expo.inOut' }, .6);
+    .fromTo('.models__strip', { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: 1.4, ease: 'power3.inOut' }, .6);
   // hold the models block fully on screen before the orbit block (tech__v) arrives
   // hold the block while the screens play through: ~0.55 viewport of scroll per screen, so each one lingers
   const shots = [...sec.querySelectorAll('.mshot')], strip = sec.querySelector('.models__strip');
@@ -864,12 +864,12 @@ void main(){ float r = length(gl_PointCoord*2. - 1.); float k = min(1., vA*(1. -
     // geometric exit, no blur, no soft fade: the block folds into a brand leaf (0 R 0 R) that retracts into its
     // top-right corner. The bottom edge rises and the left edge sweeps right (the bottom leading), the leaf
     // corners grow as it shrinks, and the whole block settles back slightly toward that same corner.
-    const R = () => Math.min(260, el.offsetWidth * .16);
+    const R = () => Math.min(160, el.offsetWidth * .09);
     gsap.timeline({ scrollTrigger: { trigger: trig, start: 'bottom 85%', end: 'bottom 5%', scrub: .7, invalidateOnRefresh: true,
         onLeaveBack: clear, onRefresh: (st) => st.progress === 0 && clear() } })
       .fromTo(el, { clipPath: 'inset(-20% -12% -20% -12% round 0px 0px 0px 0px)' },
-        { clipPath: () => `inset(0% 0% 100% 38% round 0px ${R()}px 0px ${R()}px)`, ease: 'power3.in', duration: 1, immediateRender: false }, 0)
-      .fromTo(el, { y: 0, scale: 1 }, { y: -40, scale: .94, ease: 'power2.in', duration: 1, immediateRender: false }, 0)
+        { clipPath: () => `inset(0% 0% 100% 10% round 0px ${R()}px 0px ${R()}px)`, ease: 'power2.in', duration: 1, immediateRender: false }, 0)
+      .fromTo(el, { y: 0, scale: 1 }, { y: -14, scale: .985, ease: 'power1.in', duration: 1, immediateRender: false }, 0)
       .set(el, { autoAlpha: 0 }, .999);
   });
 })();
@@ -972,18 +972,18 @@ void main(){ float r = length(gl_PointCoord*2. - 1.); float k = min(1., vA*(1. -
     if (tl) { tl.kill(); st && st.kill(); }
     const [title, lead, body] = texts.map(splitLines);
     const frame = q('.alma__frame'), img = q('.alma__img'), stats = qa('.stat');
-    tl = gsap.timeline({ paused: true, defaults: { ease: 'expo.out' } })
-      .fromTo(q('.pill'), { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: .9, ease: 'expo.inOut' }, 0)
+    tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } })
+      .fromTo(q('.pill'), { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1, ease: 'power3.inOut' }, 0)
       .fromTo(q('.alma__dots'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.2, ease: 'power2.out' }, 0)
       .fromTo(title, { yPercent: 110 }, { yPercent: 0, duration: 1.2 }, .15)
       .fromTo(lead, { yPercent: 110 }, { yPercent: 0, duration: 1.1, stagger: .07 }, .3)
       .fromTo(body, { yPercent: 110 }, { yPercent: 0, duration: 1, stagger: .05 }, .5)
-      .fromTo(frame, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.3, ease: 'expo.inOut' }, .25)
-      .fromTo(img, { scale: 1.22 }, { scale: 1, duration: 1.8 }, .35)
-      .fromTo([q('.av__tabs'), q('.av__cap')], { clipPath: 'inset(0% 0% 100% 0%)', yPercent: 40 }, { clipPath: 'inset(0% 0% 0% 0%)', yPercent: 0, duration: .9, stagger: .08 }, 1.0)
-      .fromTo(stats, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'expo.inOut', stagger: .09 }, .75)
-      .fromTo(stats.map((s) => s.querySelector('div')), { yPercent: 60, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1, stagger: .09 }, 1.05)
-      .fromTo(stats.map((s) => s.querySelector('.stat__ic')), { scale: .6, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .9, stagger: .09 }, 1.0)
+      .fromTo(frame, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.3, ease: 'power3.inOut' }, .25)
+      .fromTo(img, { scale: 1.05 }, { scale: 1, duration: 1.8 }, .35)
+      .fromTo([q('.av__tabs'), q('.av__cap')], { clipPath: 'inset(0% 0% 100% 0%)', yPercent: 12 }, { clipPath: 'inset(0% 0% 0% 0%)', yPercent: 0, duration: .9, stagger: .08 }, 1.0)
+      .fromTo(stats, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.2, ease: 'power3.inOut', stagger: .06 }, .75)
+      .fromTo(stats.map((s) => s.querySelector('div')), { yPercent: 20, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1.1, stagger: .06 }, 1.05)
+      .fromTo(stats.map((s) => s.querySelector('.stat__ic')), { scale: .9, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 1.1, stagger: .06 }, 1.0)
       .fromTo(q('.alma__glow6'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.4, ease: 'power2.out' }, 1.1);
     tl.progress(p);
     st = ScrollTrigger.create({ trigger: alma, start: 'top 85%', end: 'bottom top',
