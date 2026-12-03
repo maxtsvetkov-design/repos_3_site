@@ -270,7 +270,8 @@
     // Methodology: no pin, no scroll-jacking — the six steps reveal in place as the card scrolls by
     steps.forEach((s) => s.style.setProperty('--p', 1));
     twoWay(steps, pipeline.querySelector('.pipeline__grid'), { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1.2, ...IN }, { stagger: .05 });
-    twoWay(steps.map((s) => s.querySelector('img')), pipeline.querySelector('.pipeline__grid'), { scale: .88, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 1.1, ease: 'power3.out' }, { stagger: .08 });
+    // icons appear on hover only (CSS)
+    //    twoWay(steps.map((s) => s.querySelector('img')), pipeline.querySelector('.pipeline__grid'), { scale: .88, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 1.1, ease: 'power3.out' }, { stagger: .08 });
 
     // 2) pipeline stays fully visible; it only settles back a touch as Alma arrives (stacked deck)
     // (no settle-back: the pipeline keeps its edges; it leaves with the shared exit)
