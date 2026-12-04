@@ -183,7 +183,7 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
   if (!tech) return;
   // Frame-by-frame zoom from orbit to site, tied to scroll in both directions:
   // from the moment the section enters until the end of its pinned stretch.
-  if (techSeq) ScrollTrigger.create({ trigger: tech, start: 'top bottom', end: () => '+=' + innerHeight * 4.4, onUpdate: (st) => techSeq.set(st.progress) });
+  if (techSeq) ScrollTrigger.create({ trigger: tech, start: 'top bottom', end: () => '+=' + innerHeight * 4.4, onUpdate: (st) => techSeq.set((st.progress - .15) / .85) });   // hold the first frame ≈1 s of footage (15% of the range) before the zoom plays
   const bgv = $('.tech__v', tech), steps = $$('.tech__chain li', tech), rail = $('.tech__chain ol', tech), cards = $$('.tech__card', tech);
   let cur = -1;
   gsap.set(cards, { autoAlpha: 0, y: 18 });
@@ -245,7 +245,7 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
   const words = [...txt.querySelectorAll('.sw')], sentences = [...txt.querySelectorAll('.story__s')].map((el) => [...el.querySelectorAll('.sw')]);
 
   const N = +cv.dataset.count, base = cv.dataset.frames, ctx = cv.getContext('2d');
-  const frames = new Array(N); let curF = -1, wanted = 0, started = false;
+  const frames = new Array(N); let curF = -1, wanted = 44, started = false;
   const src = (i) => `${base}${String(i + 1).padStart(3, '0')}.jpg`;
   function load(i) {
     if (frames[i]) return frames[i];
@@ -255,9 +255,9 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
   }
   function preload() {
     if (started) return; started = true;
-    load(0);
-    for (let i = 0; i < N; i += 8) load(i);
-    let i = 0; const next = () => { const end = Math.min(N, i + 12); for (; i < end; i++) load(i); if (i < N) setTimeout(next, 30); };
+    load(44);
+    for (let i = 44; i < N; i += 8) load(i);
+    let i = 44; const next = () => { const end = Math.min(N, i + 12); for (; i < end; i++) load(i); if (i < N) setTimeout(next, 30); };
     next();
   }
   function nearestLoaded(i) {
@@ -291,7 +291,8 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
     fC += (fT - fC) * .28; if (Math.abs(fT - fC) < .01) fC = fT;
     blend(fC); if (fC !== fT) fRaf = requestAnimationFrame(glide);
   }
-  const setFrame = (p) => { fT = Math.min(N - 1, Math.max(0, p * (N - 1))); if (!fRaf) fRaf = requestAnimationFrame(glide); };
+  const SKIP = 44;                                                 // trim the first ~2 s of footage (220 frames ≈ 10 s)
+  const setFrame = (p) => { fT = Math.min(N - 1, Math.max(SKIP, SKIP + p * (N - 1 - SKIP))); if (!fRaf) fRaf = requestAnimationFrame(glide); };
 
   if (reduce || !window.gsap) { preload(); return; }
 
@@ -325,13 +326,19 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
   }
   // [in start, in end, out start, out end] per sentence, in scroll units
   // sentence 1, then sentence 2 phrase by phrase, each in the same spot: [in start, in end, out start, out end]
-  const SW = [[1.85, 2.3, 2.45, 2.7], [2.75, 2.97, 3.07, 3.18], [3.18, 3.4, 3.5, 3.61], [3.61, 3.83, 3.95, 4.08]];
+  const SW = [[1.85, 2.4, 2.6, 2.85], [2.9, 3.4, 3.75, 4.05]];
   gsap.set(txt, { opacity: 1 });
 
   /* Brand geometry inside the pin: the video settles into the large leaf, then the rest of the
      figure is drawn as ONE continuous stroke (baseline → small → medium → large leaf) and erased
      along the same path on further scroll. Mirrored so every leaf reads 0 R 0 R like the mask. */
-  const ui = sec.querySelector('.story__ui'), uiRows = ui ? [...ui.querySelectorAll('.sp__bar0, .sp__stats, .sp__row')] : [], uiFills = ui ? [...ui.querySelectorAll('.sp__fill')] : [];
+  const ui = sec.querySelector('.story__ui'), uiFills = ui ? [...ui.querySelectorAll('.sp__fill')] : [];
+  // panel appears whole; its figures count up with scroll (original text kept in data-v for the sort code)
+  const uiNums = ui ? [...ui.querySelectorAll('.sp__row:not(.sp__head) :is(.sp__area, .sp__sap, .sp__sv, .sp__pl small)')].map((el) => {
+    el.dataset.v = el.textContent; return { el, t: el.textContent, k: -1 };
+  }) : [];
+  const countTo = (t, k) => t.replace(/\d[\d,]*(\.\d+)?/, (m, d) => { const v = parseFloat(m.replace(/,/g, '')) * k, dp = d ? d.length - 1 : 0;
+    return v.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp }); });
   const pin = sec.querySelector('.story__pin'), geoLines = [...sec.querySelectorAll('.story__geo .geo__l')];
   const bigLeaf = geoLines[geoLines.length - 1], geoSvg = sec.querySelector('.story__geo');
   const geoLen = geoLines.map((p) => p.getTotalLength()), geoTot = geoLen.reduce((a, b) => a + b, 0);
@@ -356,6 +363,16 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
     });
   }
 
+  // n vertical columns, each retracting upward (bottom edge rises) with a left-to-right stagger; from below if up=true
+  function blinds(p, n, up) {
+    const ease = gsap.parseEase('expo.inOut'), top = [], bot = [];
+    for (let i = 0; i < n; i++) {
+      const k = ease(clamp(p * (1 + (n - 1) * .18) - i * .18)), u0 = i / n, u1 = (i + 1) / n;
+      const a = up ? k : 0, b = up ? 1 : 1 - k;
+      top.push([u0, a], [u1, a]); bot.unshift([u1, b], [u0, b]);
+    }
+    return [...top, ...bot];
+  }
   let last = -1;
   function render(s) {                       // s = scroll distance in viewport heights since the section entered
     if (Math.abs(s - last) < 1e-4) return; last = s;
@@ -364,77 +381,47 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
     // open: width .15→1.15, height .85→1.9   |   close into the large leaf: height 3.35→3.8, width 3.55→4.1
     const wp = seg(s, .15, 1.15), hp = seg(s, .85, 1.9);
     // close: size eases down while the aspect ratio converges early, so the frame never turns into a strip
-    const cC = seg(s, 6.25, 6.55, gsap.parseEase('expo.inOut')), cA = seg(s, 6.25, 6.45, gsap.parseEase('power2.inOut'));   // full-bleed to the end, then a fast mask
-    const cH = cC, cW = cC;
-    // final zoom-out: video and vector figure scale down together about the centre (measure the leaf un-zoomed)
-    // final exit: zoom out (6.72→7.0), the line retracts along its path (6.98→7.3), then the leaf recedes into the page and dissolves (7.05→7.5)
-    media.style.transform = geoSvg.style.transform = 'none'; media.style.opacity = geoSvg.style.opacity = '1'; media.style.filter = '';
-    const rel = (el) => { const r = el.getBoundingClientRect(); return { x: r.left - pr.left, y: r.top - pr.top, w: r.width, h: r.height }; };
-    const T = rel(bigLeaf);
-    // the 'full' frame is the page block, not the viewport: page container width with 80px above and below
+    // exit: vertical geometric blinds, columns retract upward one after another (no leaf shapes)
+    media.style.transform = 'none'; media.style.opacity = '1'; media.style.filter = ''; geoSvg.style.display = 'none'; rule.style.visibility = 'hidden';
     const FW = window.__container(W), FH = H - 160;
-    let w = lerp(W * w0, FW, wp), h = lerp(H * h0, FH, hp), x = (W - w) / 2, y = (H - h) / 2;
-    if (cC > 0 || cA > 0) {
-      const asp = lerp(w / h, T.w / T.h, cA);
-      h = lerp(h, T.h, cC); w = h * asp;
-      const cx = lerp(W / 2, T.x + T.w / 2, cC), cy = lerp(H / 2, T.y + T.h / 2, cC);
-      x = cx - w / 2; y = cy - h / 2;
+    const w = lerp(W * w0, FW, wp), h = lerp(H * h0, FH, hp), x = (W - w) / 2, y = (H - h) / 2;
+    const full = Math.min(wp, hp), R0 = .25 * Math.min(w, h) * (1 - Math.pow(full, 3)), f = (v) => v.toFixed(2);
+    const ex = seg(s, 6.1, 7.15, (t) => t);
+    if (ex > 0) {
+      media.style.clipPath = `polygon(${blinds(ex, 8).map(([u, v]) => `${f(x + u * w)}px ${f(y + v * h)}px`).join(',')})`;
+      media.style.visibility = ex >= 1 ? 'hidden' : 'visible';
+    } else {
+      media.style.visibility = 'visible';
+      media.style.clipPath = `inset(${f(y)}px ${f(W - x - w)}px ${f(H - y - h)}px ${f(x)}px round 0 ${f(R0)}px 0 ${f(R0)}px)`;
     }
-    // leaf-to-leaf hand-off, then down into the baseline (fast)
-    const io3 = gsap.parseEase('power3.inOut'), h1 = seg(s, 6.62, 6.76, io3), h2 = seg(s, 6.76, 6.9, io3), h3 = seg(s, 6.9, 7.0, gsap.parseEase('power2.in'));
-    if (h1 > 0) {
-      const M = rel(geoLines[2]), S = rel(geoLines[1]);
-      const L = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), w: lerp(a.w, b.w, t), h: lerp(a.h, b.h, t) });
-      const R = L(L({ x, y, w, h }, M, h1), S, h2);
-      ({ x, y, w } = R); const bot = R.y + R.h; h = R.h * (1 - h3); y = bot - h;
-    }
-    media.style.visibility = h3 >= 1 ? 'hidden' : 'visible';
-    const full = Math.min(wp, hp) * (1 - Math.max(cH, cW));
-    // corner radii converge on the Figma leaf's own elliptical corners (rx .462·w, ry .457·h)
-    const R0 = .25 * Math.min(w, h) * (1 - Math.pow(full, 3)), c = Math.max(cH, cW);
-    const Rx = lerp(R0, .462 * w, c), Ry = lerp(R0, .457 * h, c);
-    const f = (v) => v.toFixed(2);
-    media.style.clipPath = `inset(${f(y)}px ${f(W - x - w)}px ${f(H - y - h)}px ${f(x)}px round 0 ${f(Rx)}px 0 ${f(Rx)}px / 0 ${f(Ry)}px 0 ${f(Ry)}px)`;
-    cv.style.transform = `scale(${(lerp(1.3, 1, seg(s, 0, 1.9, out)) + .1 * seg(s, 6.25, 6.55)).toFixed(4)})`;
+    cv.style.transform = `scale(${(lerp(1.3, 1, seg(s, 0, 1.9, out)) + .06 * seg(s, 6.1, 7.15)).toFixed(4)})`;
     shade.style.opacity = 0;   // no dark overlay: the footage stays clean
     SW.forEach((w, i) => { if (sentences[i]) sentence(sentences[i], seg(s, w[0], w[1], (x) => x), seg(s, w[2], w[3], (x) => x)); });
-    const er = gsap.parseEase('power2.inOut');
-    strokeEach(seg(s, 6.42, 6.62, er), [0, seg(s, 6.9, 7.0, er), seg(s, 6.76, 6.88, er), seg(s, 6.62, 6.74, er)]);
-    // the baseline hands over to an HTML rule that sweeps to the container width and drops to the pin's bottom edge
-    const rp = seg(s, 6.98, 7.2, gsap.parseEase('expo.inOut'));
-    geoLines[0].style.visibility = s >= 6.98 ? 'hidden' : 'visible';
-    if (s >= 6.98) {
-      const B = rel(geoLines[0]), FX = (W - FW) / 2;
-      rule.style.visibility = 'visible';
-      rule.style.transform = `translate(${lerp(B.x, FX, rp).toFixed(1)}px, ${lerp(B.y + B.h / 2, H - 1, rp).toFixed(1)}px) scaleX(${lerp(B.w, FW, rp).toFixed(1)})`;
-    } else rule.style.visibility = 'hidden';
     // NabatOS Sites panel: slides in on the left during the full-screen second half, rows resolve one by one, leaves before the close
     if (ui) {
-      const inP = seg(s, 3.85, 4.45, out), outP = seg(s, 5.2, 5.45, gsap.parseEase('power2.in')), v = inP * (1 - outP);
-      // scale from the panel's full (unfiltered) height so filtering never resizes it; anchored top-right
+      const inP = seg(s, 3.85, 4.45, (t) => t), outP = seg(s, 5.15, 5.6, (t) => t);
       ui._fullH = Math.max(ui._fullH || 0, ui.offsetHeight);
       const sc = Math.min(1, (H - 224) / ui._fullH, (W * .46) / 680);
-      // geometric reveal, no blur: a brand leaf (0 R 0 R) opens out of the panel's top-right anchor corner,
-      // width leading height; it folds back into the same corner on the way out
-      const io2 = gsap.parseEase('expo.inOut'), ww = io2(clamp(v * 1.15)), hh = io2(clamp(v * 1.15 - .15));
-      const Rl = Math.round(Math.min(ui.offsetWidth, ui._fullH) * .25 * (1 - Math.min(ww, hh)) + 24);
-      ui.style.visibility = v > 0.001 ? 'visible' : 'hidden';
-      ui.style.opacity = '1';
-      ui.style.filter = 'none';
-      ui.style.clipPath = `inset(0% 0% ${((1 - hh) * 100).toFixed(2)}% ${((1 - ww) * 100).toFixed(2)}% round 0 ${Rl}px 0 ${Rl}px)`;
+      // vertical blinds: columns rise in from below, then retract upward, staggered left to right
+      const pts = outP > 0 ? blinds(outP, 6) : blinds(1 - inP, 6, true);
+      ui.style.visibility = inP > 0.001 && outP < 1 ? 'visible' : 'hidden';
+      ui.style.opacity = '1'; ui.style.filter = 'none';
+      ui.style.clipPath = `polygon(${pts.map(([u, v]) => `${(u * 100).toFixed(2)}% ${(v * 100).toFixed(2)}%`).join(',')})`;
       ui.style.transform = `scale(${sc.toFixed(4)})`;
-      const rp = seg(s, 3.95, 4.7, (x) => x) * (uiRows.length + 4);
-      uiRows.forEach((r, i) => { const k = clamp(rp - i); r.style.opacity = k.toFixed(3); r.style.transform = `translateY(${((1 - k) * 14).toFixed(1)}px)`; });
-      uiFills.forEach((f, i) => { f.style.transform = `scaleX(${clamp(rp - i - 2).toFixed(3)})`; });
+      const ck = gsap.parseEase('power2.out')(seg(s, 4.1, 4.9, (x) => x)), kq = Math.round(ck * 200) / 200;
+      uiNums.forEach((n) => { if (n.k !== kq) { n.k = kq; n.el.textContent = kq >= 1 ? n.t : countTo(n.t, kq); } });
+      uiFills.forEach((f) => { f.style.transform = `scaleX(${ck.toFixed(3)})`; });
     }
     // first half of the footage under the copy, second half full-screen and clean, then into the leaf
     // footage holds its first frame while the frame opens and the first sentence lands, then starts playing
-    setFrame(s < 3.4 ? .5 * clamp((s - 2.1) / 1.3) : .5 + .5 * clamp((s - 3.4) / 3.1));
+    setFrame(s < 3.4 ? .5 * clamp((s - 2.1) / 1.3) : .5 + .5 * clamp((s - 3.4) / 3.1));  // p maps onto frames after the trimmed opening
   }
 
-  ScrollTrigger.create({ trigger: sec, start: 'top top', end: () => '+=' + innerHeight * 6.2, pin: '.story__pin', pinSpacing: true });
-  const track = ScrollTrigger.create({ trigger: sec, start: 'top bottom', end: () => '+=' + innerHeight * 7.6,
-    onUpdate: (st) => render((st.scroll() - st.start) / innerHeight), onRefresh: (st) => { last = -1; render((st.scroll() - st.start) / innerHeight); } });
+  // compressed: the whole pinned sequence (6.2 timeline units) plays over 3.4 viewport heights of scroll
+  const PIN = 3.4, K = 6.2 / PIN, tl = (v) => (v <= 1 ? v : 1 + (v - 1) * K);
+  ScrollTrigger.create({ trigger: sec, start: 'top top', end: () => '+=' + innerHeight * PIN, pin: '.story__pin', pinSpacing: true });
+  const track = ScrollTrigger.create({ trigger: sec, start: 'top bottom', end: () => '+=' + innerHeight * (PIN + 1.4),
+    onUpdate: (st) => render(tl((st.scroll() - st.start) / innerHeight)), onRefresh: (st) => { last = -1; render(tl((st.scroll() - st.start) / innerHeight)); } });
   addEventListener('resize', () => { last = -1; });
   render(0);
   ScrollTrigger.sort(); ScrollTrigger.refresh();
@@ -995,15 +982,15 @@ void main(){ float r = length(gl_PointCoord*2. - 1.); float k = min(1., vA*(1. -
 (() => {
   const ui = document.querySelector('.story__ui'); if (!ui) return;
   const table = ui.querySelector('.sp__table'), head = table.querySelector('.sp__head'), cv = document.querySelector('.story__video');
-  const num = (t) => parseFloat(String(t).replace(/[^0-9.]/g, '')) || 0;
+  const num = (t) => parseFloat(String(t).replace(/[^0-9.]/g, '')) || 0, txt = (el) => el.dataset.v ?? el.textContent;
   const rows = [...table.querySelectorAll('.sp__row:not(.sp__head)')].map((el, i) => ({
     el, i,
     site: el.querySelector('.sp__site b').textContent.trim(),
     type: el.querySelector('.sp__site small').textContent.toLowerCase(),
-    area: num(el.querySelector('.sp__area').textContent),
-    planted: num(el.querySelector('.sp__pl small').textContent),
-    saplings: num(el.querySelector('.sp__sap').textContent),
-    survival: num(el.querySelector('.sp__sv').textContent),
+    area: num(txt(el.querySelector('.sp__area'))),
+    planted: num(txt(el.querySelector('.sp__pl small'))),
+    saplings: num(txt(el.querySelector('.sp__sap'))),
+    survival: num(txt(el.querySelector('.sp__sv'))),
   }));
   const COL = { '.sp__site': 'site', '.sp__area': 'area', '.sp__pl': 'planted', '.sp__sap': 'saplings', '.sp__sv': 'survival' };
   const NAME = { site: 'site', area: 'area', planted: 'planted', saplings: 'saplings', survival: 'severity' };
