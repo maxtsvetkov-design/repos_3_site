@@ -273,17 +273,7 @@
     // icons appear on hover only (CSS)
     //    twoWay(steps.map((s) => s.querySelector('img')), pipeline.querySelector('.pipeline__grid'), { scale: .88, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 1.1, ease: 'power3.out' }, { stagger: .08 });
 
-    // 2) pipeline stays fully visible; it only settles back a touch as Alma arrives (stacked deck)
-    // (no settle-back: the pipeline keeps its edges; it leaves with the shared exit)
-    // Alma arrives full-bleed and settles into its card size (scale only, no rotation)
-    gsap.fromTo(alma, { scale: () => innerWidth / alma.offsetWidth, transformOrigin: '50% 0%' },
-      { scale: 1, ease: 'power2.inOut', immediateRender: true,
-        scrollTrigger: { trigger: alma, start: 'top 95%', end: 'top 25%', scrub: .8, invalidateOnRefresh: true } });
-    // hold Alma on screen a little longer before the next block arrives
-    // pin a wrapper, not Alma itself: Alma's own transform (the scale-in) must not live on the pinned element
-    let hold = alma.parentElement.classList.contains('alma-hold') ? alma.parentElement : null;
-    if (!hold) { hold = document.createElement('div'); hold.className = 'alma-hold'; alma.before(hold); hold.appendChild(alma); }
-    ScrollTrigger.create({ trigger: hold, start: 'top 25%', end: '+=' + Math.round(innerHeight * .9), pin: hold, pinSpacing: true });
+    // Alma: no full-bleed scale-in and no pin hold (reduced motion); its content reveal lives in fx.js
     return () => gsap.set(steps, { clearProps: 'all' });
   });
   mm.add('(max-width: 1180px), (max-height: 859px)', () => {

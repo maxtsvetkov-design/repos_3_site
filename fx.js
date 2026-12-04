@@ -335,6 +335,18 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
   const pin = sec.querySelector('.story__pin'), geoLines = [...sec.querySelectorAll('.story__geo .geo__l')];
   const bigLeaf = geoLines[geoLines.length - 1], geoSvg = sec.querySelector('.story__geo');
   const geoLen = geoLines.map((p) => p.getTotalLength()), geoTot = geoLen.reduce((a, b) => a + b, 0);
+  // exit: the footage hops leaf to leaf (large → medium → small), each outline erasing behind it,
+  // sinks into the baseline, and the baseline sweeps out to the page container and down to the pin's
+  // bottom edge, where it becomes the top edge of the next block (the stack follows with no gap)
+  const rule = document.createElement('i'); rule.className = 'story__rule'; pin.appendChild(rule);
+  function strokeEach(draw, erases) {
+    let acc = 0;
+    geoLines.forEach((p, i) => {
+      const dv = clamp((draw * geoTot - acc) / geoLen[i]), ev = erases[i] || 0;
+      p.style.strokeDashoffset = (ev > 0 ? -ev : 1 - dv).toFixed(4);
+      acc += geoLen[i];
+    });
+  }
   function stroke(draw, erase) {
     let acc = 0;
     geoLines.forEach((p, i) => {
@@ -356,12 +368,9 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
     const cH = cC, cW = cC;
     // final zoom-out: video and vector figure scale down together about the centre (measure the leaf un-zoomed)
     // final exit: zoom out (6.72→7.0), the line retracts along its path (6.98→7.3), then the leaf recedes into the page and dissolves (7.05→7.5)
-    const gone = seg(s, 7.05, 7.5, gsap.parseEase('power3.in'));
-    const z = lerp(1, .62, seg(s, 6.72, 7.0, gsap.parseEase('power2.inOut'))) * lerp(1, .3, gone), zc = (v, c) => (v - c) / z + c;
-    const zt = `scale(${z.toFixed(4)})`; media.style.transform = zt; geoSvg.style.transform = zt;
-    const fade = (1 - seg(s, 7.2, 7.5, gsap.parseEase('power2.in'))).toFixed(3); media.style.opacity = fade; geoSvg.style.opacity = fade;
-    media.style.filter = '';
-    const lr = bigLeaf.getBoundingClientRect(), T = { x: zc(lr.left - pr.left, W / 2), y: zc(lr.top - pr.top, H / 2), w: lr.width / z, h: lr.height / z };
+    media.style.transform = geoSvg.style.transform = 'none'; media.style.opacity = geoSvg.style.opacity = '1'; media.style.filter = '';
+    const rel = (el) => { const r = el.getBoundingClientRect(); return { x: r.left - pr.left, y: r.top - pr.top, w: r.width, h: r.height }; };
+    const T = rel(bigLeaf);
     // the 'full' frame is the page block, not the viewport: page container width with 80px above and below
     const FW = window.__container(W), FH = H - 160;
     let w = lerp(W * w0, FW, wp), h = lerp(H * h0, FH, hp), x = (W - w) / 2, y = (H - h) / 2;
@@ -371,6 +380,15 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
       const cx = lerp(W / 2, T.x + T.w / 2, cC), cy = lerp(H / 2, T.y + T.h / 2, cC);
       x = cx - w / 2; y = cy - h / 2;
     }
+    // leaf-to-leaf hand-off, then down into the baseline (fast)
+    const io3 = gsap.parseEase('power3.inOut'), h1 = seg(s, 6.62, 6.76, io3), h2 = seg(s, 6.76, 6.9, io3), h3 = seg(s, 6.9, 7.0, gsap.parseEase('power2.in'));
+    if (h1 > 0) {
+      const M = rel(geoLines[2]), S = rel(geoLines[1]);
+      const L = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), w: lerp(a.w, b.w, t), h: lerp(a.h, b.h, t) });
+      const R = L(L({ x, y, w, h }, M, h1), S, h2);
+      ({ x, y, w } = R); const bot = R.y + R.h; h = R.h * (1 - h3); y = bot - h;
+    }
+    media.style.visibility = h3 >= 1 ? 'hidden' : 'visible';
     const full = Math.min(wp, hp) * (1 - Math.max(cH, cW));
     // corner radii converge on the Figma leaf's own elliptical corners (rx .462·w, ry .457·h)
     const R0 = .25 * Math.min(w, h) * (1 - Math.pow(full, 3)), c = Math.max(cH, cW);
@@ -380,7 +398,16 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
     cv.style.transform = `scale(${(lerp(1.3, 1, seg(s, 0, 1.9, out)) + .1 * seg(s, 6.25, 6.55)).toFixed(4)})`;
     shade.style.opacity = 0;   // no dark overlay: the footage stays clean
     SW.forEach((w, i) => { if (sentences[i]) sentence(sentences[i], seg(s, w[0], w[1], (x) => x), seg(s, w[2], w[3], (x) => x)); });
-    stroke(seg(s, 6.42, 6.72, gsap.parseEase('power2.inOut')), seg(s, 6.98, 7.3, gsap.parseEase('power2.inOut')));
+    const er = gsap.parseEase('power2.inOut');
+    strokeEach(seg(s, 6.42, 6.62, er), [0, seg(s, 6.9, 7.0, er), seg(s, 6.76, 6.88, er), seg(s, 6.62, 6.74, er)]);
+    // the baseline hands over to an HTML rule that sweeps to the container width and drops to the pin's bottom edge
+    const rp = seg(s, 6.98, 7.2, gsap.parseEase('expo.inOut'));
+    geoLines[0].style.visibility = s >= 6.98 ? 'hidden' : 'visible';
+    if (s >= 6.98) {
+      const B = rel(geoLines[0]), FX = (W - FW) / 2;
+      rule.style.visibility = 'visible';
+      rule.style.transform = `translate(${lerp(B.x, FX, rp).toFixed(1)}px, ${lerp(B.y + B.h / 2, H - 1, rp).toFixed(1)}px) scaleX(${lerp(B.w, FW, rp).toFixed(1)})`;
+    } else rule.style.visibility = 'hidden';
     // NabatOS Sites panel: slides in on the left during the full-screen second half, rows resolve one by one, leaves before the close
     if (ui) {
       const inP = seg(s, 3.85, 4.45, out), outP = seg(s, 5.2, 5.45, gsap.parseEase('power2.in')), v = inP * (1 - outP);
@@ -401,10 +428,11 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
       uiFills.forEach((f, i) => { f.style.transform = `scaleX(${clamp(rp - i - 2).toFixed(3)})`; });
     }
     // first half of the footage under the copy, second half full-screen and clean, then into the leaf
-    setFrame(s < 3.4 ? .5 * s / 3.4 : .5 + .5 * clamp((s - 3.4) / 3.1));
+    // footage holds its first frame while the frame opens and the first sentence lands, then starts playing
+    setFrame(s < 3.4 ? .5 * clamp((s - 2.1) / 1.3) : .5 + .5 * clamp((s - 3.4) / 3.1));
   }
 
-  ScrollTrigger.create({ trigger: sec, start: 'top top', end: () => '+=' + innerHeight * 6.6, pin: '.story__pin', pinSpacing: true });
+  ScrollTrigger.create({ trigger: sec, start: 'top top', end: () => '+=' + innerHeight * 6.2, pin: '.story__pin', pinSpacing: true });
   const track = ScrollTrigger.create({ trigger: sec, start: 'top bottom', end: () => '+=' + innerHeight * 7.6,
     onUpdate: (st) => render((st.scroll() - st.start) / innerHeight), onRefresh: (st) => { last = -1; render((st.scroll() - st.start) / innerHeight); } });
   addEventListener('resize', () => { last = -1; });
@@ -520,7 +548,7 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
 /* ================= Alma: output viewer ================= */
 (() => {
   const frame = document.querySelector('.alma__frame');
-  if (!frame) return;
+  if (!frame || !frame.querySelector('.av')) return;
   const views = [...frame.querySelectorAll('.av')], tabs = [...frame.querySelectorAll('[data-to]')], cap = frame.querySelector('.av__cap');
   const CAP = { detect: 'Greater flamingo · 11 detected', structure: 'LiDAR point cloud · forest stand', height: 'Canopy height model · 0–40 m [sample]' };
   // Height view: point-cloud luminance banded through the brand ramp
@@ -792,9 +820,9 @@ void main(){ float r = length(gl_PointCoord*2. - 1.); float k = min(1., vA*(1. -
 /* ================= Task-specific AI models: chips cascade, title wipe, screens glide ================= */
 (() => {
   const sec = document.querySelector('.models');
-  if (!sec || !window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!sec || !window.gsap) return;
   const chips = sec.querySelectorAll('.mchip'), track = sec.querySelector('.models__track');
-  const tl = gsap.timeline({ scrollTrigger: { trigger: sec, start: 'top 85%', once: true } });
+  const tl = matchMedia('(prefers-reduced-motion: reduce)').matches ? gsap.timeline({ paused: true }) : gsap.timeline({ scrollTrigger: { trigger: sec, start: 'top 85%', once: true } });
   tl.fromTo(sec.querySelector('.pill'), { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: .8, ease: 'expo.out' })
     .fromTo('.models__title', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 1.2, ease: 'expo.inOut' }, .1)
     .fromTo('.models__spark', { scale: 0, rotate: -180 }, { scale: 1, rotate: 0, duration: 1, ease: 'back.out(2)' }, .8)
@@ -802,31 +830,120 @@ void main(){ float r = length(gl_PointCoord*2. - 1.); float k = min(1., vA*(1. -
       { autoAlpha: 1, y: 0, scale: 1, duration: 1, ease: 'power3.out', stagger: { each: .03, from: 'start' }, clearProps: 'transform' }, .5)
     .fromTo(sec.querySelectorAll('.mchip img'), { scale: 0, rotate: -90 }, { scale: 1, rotate: 0, duration: .6, ease: 'back.out(2.4)', stagger: .045 }, .7)
     .fromTo('.models__strip', { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: 1.4, ease: 'power3.inOut' }, .6);
-  // hold the models block fully on screen before the orbit block (tech__v) arrives
-  // hold the block while the screens play through: ~0.55 viewport of scroll per screen, so each one lingers
-  const shots = [...sec.querySelectorAll('.mshot')], strip = sec.querySelector('.models__strip');
-  // pin a plain wrapper: the block itself stays free to take the shared exit transform without fighting the pin
-  let mHold = sec.parentElement.classList.contains('models-hold') ? sec.parentElement : null;
-  if (!mHold) { mHold = document.createElement('div'); mHold.className = 'models-hold'; sec.before(mHold); mHold.appendChild(sec); }
-  const pinST = ScrollTrigger.create({ trigger: mHold, start: () => sec.offsetHeight < innerHeight ? 'bottom bottom' : 'top top',
-    end: () => '+=' + Math.round(innerHeight * (.4 + shots.length * .55)), pin: mHold, pinSpacing: true, invalidateOnRefresh: true });
-  ScrollTrigger.sort(); ScrollTrigger.refresh();
-  // each screen opens from its top-left corner as it reaches the centre and folds back towards it as it leaves,
-  // so the top-left of every screenshot (title bar, panels) always stays in view
+  /* Horizontal gallery: native scroll underneath (touch keeps its momentum + snap), with drag-and-fling,
+     horizontal wheel, keyboard, prev/next, a live counter and a progress line on top. Vertical wheel always scrolls the page. */
+  const shots = [...sec.querySelectorAll('.mshot')], strip = sec.querySelector('.models__strip'), gal = sec.querySelector('.mgal');
+  const count = gal.querySelector('.mgal__count b'), prog = gal.querySelector('.mgal__prog i'), btns = [...gal.querySelectorAll('.mgal__btn')];
+  const cursor = gal.querySelector('.mgal__cursor');
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, small = () => innerWidth <= 860;
+  // layout cached on resize; per-frame work only uses scrollLeft
+  let O = [], M = 0, SW = 0, SL = [], WD = [];
+  const measure = () => {
+    M = strip.scrollWidth - strip.clientWidth; SW = strip.clientWidth;
+    const p0 = shots[0].offsetLeft;
+    SL = shots.map((f) => f.offsetLeft - p0); WD = shots.map((f) => f.offsetWidth);
+    O = SL.map((v, k) => (k === shots.length - 1 ? M : Math.min(M, v)));
+    O[0] = 0;
+  };
+  const offs = () => O, max = () => M;
+  // each screen is open at the reading anchor and folds toward its top-left corner further right; the first peek folds less
   const shape = () => {
-    const sr = strip.getBoundingClientRect(), cx = sr.left + sr.width / 2;
-    shots.forEach((f) => {
-      const r = f.getBoundingClientRect(), d = Math.min(1, Math.abs(r.left + r.width / 2 - cx) / (sr.width * .7));
-      const e = d * d * (3 - 2 * d), R = 28 + e * 120;
-      f.style.clipPath = `inset(0% ${(e * 34).toFixed(2)}% ${(e * 30).toFixed(2)}% 0% round 0 ${R.toFixed(1)}px 0 ${R.toFixed(1)}px)`;
-      f.style.transform = `scale(${(1 - e * .08).toFixed(4)})`;
-      f.style.opacity = (1 - e * .7).toFixed(3);
-      f.querySelector('img').style.transform = `scale(${(1 + e * .06).toFixed(4)})`;
+    const x = strip.scrollLeft;
+    shots.forEach((f, k) => {
+      if (RM || small()) { f.style.clipPath = f.style.transform = f.style.opacity = ''; f.querySelector('img').style.transform = ''; return; }
+      const d = Math.min(1, Math.max(0, Math.abs(SL[k] - x) - 8) / (SW * .8));
+      const e = Math.pow(d * d * (3 - 2 * d), 1.6), R = 28 + e * 100;
+      f.style.clipPath = `inset(0% ${(e * 26).toFixed(2)}% ${(e * 22).toFixed(2)}% 0% round 0 ${R.toFixed(1)}px 0 ${R.toFixed(1)}px)`;
+      f.style.transform = `scale(${(1 - e * .06).toFixed(4)})`;
+      f.style.opacity = (1 - e * .45).toFixed(3);
+      f.querySelector('img').style.transform = `scale(${(1 + e * .05).toFixed(4)})`;
     });
   };
-  gsap.fromTo(track, { x: () => sec.clientWidth * .3 }, { x: () => -(track.scrollWidth - sec.clientWidth * .7), ease: 'none',
-    scrollTrigger: { trigger: sec, start: 'top 60%', end: () => pinST.end, scrub: 1.2, invalidateOnRefresh: true }, onUpdate: shape });
-  shape(); addEventListener('resize', shape);
+  const nearest = (x) => { let i = 0; O.forEach((v, k) => { if (Math.abs(v - x) < Math.abs(O[i] - x)) i = k; }); return i; };
+  const live = gal.querySelector('.mgal__count');
+  let cur = -1, uiRaf = 0, announce = 0;
+  const ui = () => {
+    uiRaf = 0;
+    const x = strip.scrollLeft, i = nearest(x);
+    if (i !== cur) {
+      cur = i; count.textContent = String(i + 1).padStart(2, '0');
+      shots.forEach((f, k) => { f.classList.toggle('is-current', k === i); f.inert = Math.abs(k - i) > 0 && (SL[k] - x > SW || SL[k] + WD[k] < x); });
+      live.setAttribute('aria-live', 'off'); clearTimeout(announce); announce = setTimeout(() => live.setAttribute('aria-live', 'polite'), 350);
+    }
+    prog.style.transform = `scaleX(${M > 0 ? ((1 + (shots.length - 1) * x / M) / shots.length).toFixed(4) : 1})`;
+    btns[0].disabled = x <= 4; btns[1].disabled = x >= M - 4;
+    shape();
+  };
+  const req = () => uiRaf || (uiRaf = requestAnimationFrame(ui));
+  // one animation loop: scrollLeft eases toward a target (wheel, buttons, keys, fling + snap)
+  let target = null, raf = 0, idle = 0, wStart = null;
+  const run = () => {
+    raf = 0; if (target === null) return;
+    const x = strip.scrollLeft, nx = x + (target - x) * .14;
+    strip.scrollLeft = Math.abs(target - nx) < .5 ? target : nx;
+    if (Math.abs(target - strip.scrollLeft) < .6) { strip.scrollLeft = target; target = null; return; }
+    raf = requestAnimationFrame(run);
+  };
+  const to = (x) => { target = Math.max(0, Math.min(M, x)); if (RM) { strip.scrollLeft = target; target = null; return; } if (!raf) raf = requestAnimationFrame(run); };
+  const go = (i) => to(O[Math.max(0, Math.min(shots.length - 1, i))]);
+  // settle in the direction of travel once the move passes ~15% of a screen
+  const settle = (from, at) => {
+    const b = nearest(from), dir = Math.sign(at - from), step = Math.abs((O[b + dir] ?? O[b]) - O[b]) || SW;
+    if (dir && Math.abs(at - from) > step * .15) { let i = b; while (O[i + dir] !== undefined && (dir > 0 ? O[i + dir] <= at + step * .85 : O[i + dir] >= at - step * .85)) i += dir; return go(i === b ? b + dir : i); }
+    go(b);
+  };
+  // horizontal wheel / trackpad swipe (and shift+wheel); vertical deltas pass through to the page
+  strip.addEventListener('wheel', (e) => {
+    const dx = e.deltaX || (e.shiftKey ? e.deltaY : 0);
+    if (!dx || Math.abs(dx) <= Math.abs(e.shiftKey ? 0 : e.deltaY)) return;
+    e.preventDefault(); e.stopPropagation();
+    if (wStart === null) wStart = O[nearest(strip.scrollLeft)];
+    to((target ?? strip.scrollLeft) + dx);
+    clearTimeout(idle); idle = setTimeout(() => { const f = wStart; wStart = null; settle(f, target ?? strip.scrollLeft); }, 160);
+  }, { passive: false });
+  // mouse drag with fling
+  let drag = null;
+  strip.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    target = null; drag = { x: e.clientX, s: strip.scrollLeft, v: 0, lx: e.clientX, lt: performance.now(), moved: 0 };
+    gal.classList.add('is-drag'); e.preventDefault();
+  });
+  addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const now = performance.now(), dx = e.clientX - drag.lx;
+    drag.v = .8 * (dx / Math.max(1, now - drag.lt)) + .2 * drag.v; drag.lx = e.clientX; drag.lt = now;
+    drag.moved = Math.max(drag.moved, Math.abs(e.clientX - drag.x));
+    strip.scrollLeft = drag.s - (e.clientX - drag.x);
+  });
+  addEventListener('pointerup', () => {
+    if (!drag) return;
+    const d = drag; drag = null; gal.classList.remove('is-drag');
+    if (d.moved < 6) return;
+    settle(O[nearest(d.s)], strip.scrollLeft - d.v * 260);
+    strip.dataset.dragged = '1'; setTimeout(() => delete strip.dataset.dragged, 0);
+  });
+  shots.forEach((f, k) => f.addEventListener('click', () => { if (!strip.dataset.dragged && k !== cur) go(k); }));
+  btns.forEach((b) => b.addEventListener('click', () => go(cur + Number(b.dataset.dir))));
+  strip.addEventListener('keydown', (e) => {
+    const k = { ArrowRight: cur + 1, ArrowLeft: cur - 1, Home: 0, End: shots.length - 1 }[e.key];
+    if (k === undefined) return; e.preventDefault(); go(k);
+  });
+  // "Drag" bubble: outer element moves, inner label scales (no transform conflict)
+  if (!RM && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const inner = cursor.querySelector('span');
+    gsap.set(inner, { scale: 0 });
+    const cx = gsap.quickTo(cursor, 'x', { duration: .45, ease: 'power3.out' }), cy = gsap.quickTo(cursor, 'y', { duration: .45, ease: 'power3.out' });
+    const at = (e) => { const r = gal.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    strip.addEventListener('pointerenter', (e) => { const [x, y] = at(e); gsap.set(cursor, { x, y }); gsap.to(inner, { scale: 1, duration: .4, ease: 'expo.out', overwrite: 'auto' }); });
+    strip.addEventListener('pointermove', (e) => { const [x, y] = at(e); cx(x); cy(y); });
+    strip.addEventListener('pointerleave', () => gsap.to(inner, { scale: 0, duration: .3, ease: 'power3.in', overwrite: 'auto' }));
+    strip.addEventListener('pointerdown', () => gsap.to(inner, { scale: .78, duration: .3, overwrite: 'auto' }));
+    addEventListener('pointerup', () => gal.matches(':hover') && gsap.to(inner, { scale: 1, duration: .3, overwrite: 'auto' }));
+  }
+  strip.addEventListener('scroll', req, { passive: true });
+  let rz = 0;
+  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const c = Math.max(0, cur); measure(); cur = -1; strip.scrollLeft = O[c]; ui(); }, 150); });
+  measure(); ui();
 })();
 
 /* ================= Ecosystem focus: hover reveals the analysis layer (heatmap / elevation) ================= */
@@ -846,12 +963,12 @@ void main(){ float r = length(gl_PointCoord*2. - 1.); float k = min(1., vA*(1. -
    a soft fade. Scrubbed to scroll, so it reverses. Pinned film sections (story, orbit, stack) keep their own endings. */
 (() => {
   if (!window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const blocks = ['.hero', '.mission', '.platform__intro', '.services', '.solutions', '.focus', '.cases', '.video', '.team', '.insights', '.partners'];
+  const blocks = ['.hero', '.mission', '.platform__intro', '.solutions', '.focus', '.cases', '.video', '.team', '.insights', '.partners'];
   const ease = 'power1.inOut';
   // pinned blocks get the same exit, TIMED by their pin wrapper (so it starts only once the pinned stretch is over)
   // but APPLIED to the block itself: a transform/filter on the wrapper would become the containing block of the
   // position: fixed pin and push it sideways while it re-pins on the way back up
-  const pinned = ['.pipeline', '.alma', '.models', '.tech__pin'].map((s) => {
+  const pinned = ['.tech__pin'].map((s) => {
     const el = document.querySelector(s); if (!el) return null;
     return { el, trig: el.closest('.pin-spacer') || el };
   }).filter(Boolean);
@@ -980,8 +1097,7 @@ void main(){ float r = length(gl_PointCoord*2. - 1.); float k = min(1., vA*(1. -
       .fromTo(body, { yPercent: 110 }, { yPercent: 0, duration: 1, stagger: .05 }, .5)
       .fromTo(frame, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.3, ease: 'power3.inOut' }, .25)
       .fromTo(img, { scale: 1.05 }, { scale: 1, duration: 1.8 }, .35)
-      .fromTo([q('.av__tabs'), q('.av__cap')], { clipPath: 'inset(0% 0% 100% 0%)', yPercent: 12 }, { clipPath: 'inset(0% 0% 0% 0%)', yPercent: 0, duration: .9, stagger: .08 }, 1.0)
-      .fromTo(stats, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.2, ease: 'power3.inOut', stagger: .06 }, .75)
+            .fromTo(stats, { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.2, ease: 'power3.inOut', stagger: .06 }, .75)
       .fromTo(stats.map((s) => s.querySelector('div')), { yPercent: 20, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1.1, stagger: .06 }, 1.05)
       .fromTo(stats.map((s) => s.querySelector('.stat__ic')), { scale: .9, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 1.1, stagger: .06 }, 1.0)
       .fromTo(q('.alma__glow6'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.4, ease: 'power2.out' }, 1.1);
@@ -1009,9 +1125,204 @@ void main(){ float r = length(gl_PointCoord*2. - 1.); float k = min(1., vA*(1. -
   const pos = (e) => { const r = dots.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   card.addEventListener('pointerenter', (e) => {
     const [x, y] = pos(e); s.x = x; s.y = y; toX(x); toY(y);
-    gsap.to(s, { r: 280, duration: 1.1, ease: 'expo.out', overwrite: 'auto', onUpdate: apply });
+    gsap.to(s, { r: 150, duration: 1.1, ease: 'expo.out', overwrite: 'auto', onUpdate: apply });
   });
   card.addEventListener('pointermove', (e) => { const [x, y] = pos(e); toX(x); toY(y); });
   card.addEventListener('pointerleave', () => gsap.to(s, { r: 0, duration: .8, ease: 'power3.inOut', overwrite: 'auto', onUpdate: apply }));
   apply();
+})();
+
+/* Header: detect a dark block under the logo and switch to the on-dark logo */
+(() => {
+  const nav = document.getElementById('nav'), logo = nav && nav.querySelector('.logo');
+  if (!logo) return;
+  const lum = (c) => { const m = c.match(/[\d.]+/g); if (!m || (m[3] !== undefined && +m[3] < .5)) return null;
+    const [r, g, b] = m.slice(0, 3).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+    return .2126 * r + .7152 * g + .0722 * b; };
+  const isDark = (x, y) => {
+    for (const el of document.elementsFromPoint(x, y)) {
+      if (nav.contains(el)) continue;
+      if (/^(VIDEO|CANVAS)$/.test(el.tagName)) return true;
+      for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+        const L = lum(getComputedStyle(n).backgroundColor); if (L !== null) return L < .2;
+      }
+      return false;
+    }
+    return false;
+  };
+  let raf = 0;
+  const check = () => { raf = 0; const r = logo.getBoundingClientRect();
+    nav.classList.toggle('on-dark', isDark(r.left + r.width / 2, r.top + r.height / 2)); };
+  const req = () => raf || (raf = requestAnimationFrame(check));
+  addEventListener('scroll', req, { passive: true }); addEventListener('resize', req); setInterval(req, 400); check();
+})();
+
+/* ================= Hero title: on hover the lower half of the letters dissolves into vertical lines =================
+   Like a light-bar field: inside a soft area around the cursor, thin gaps open in the lower half of every text line,
+   fading in from nothing at a wavy top edge to fully open at the bottom, so the letters resolve into lines.
+   The wave dips near the cursor and drifts over time. Drawn into a small canvas used as the title's CSS mask. */
+(() => {
+  const title = document.querySelector('.hero__title');
+  if (!title || !matchMedia('(hover: hover)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const PITCH = 5, GAP = 2;
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+  const s = { x: 0, y: 0, tx: 0, ty: 0, k: 0, tk: 0, t: 0 };
+  let running = false, L = null;
+  function layout() {
+    const tr = title.getBoundingClientRect(), cs = getComputedStyle(title);
+    const ws = [...title.querySelectorAll('.sw')]; if (!ws.length) return;
+    const c = document.createElement('canvas').getContext('2d');
+    c.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const m = c.measureText('Hg'), capH = c.measureText('H').actualBoundingBoxAscent, asc = m.fontBoundingBoxAscent, desc = m.fontBoundingBoxDescent;
+    const r0 = ws[0].getBoundingClientRect(), lineH = r0.height - parseFloat(getComputedStyle(ws[0]).paddingBottom || 0);
+    const base = (lineH - (asc + desc)) / 2 + asc;
+    const tops = [...new Set(ws.map((w) => Math.round(w.getBoundingClientRect().top - tr.top)))].sort((a, b) => a - b);
+    L = { w: Math.ceil(tr.width), h: Math.ceil(tr.height), lines: tops.map((t) => ({ split: t + base - capH * .5, bot: t + base + desc })) };
+    cv.width = L.w; cv.height = L.h;
+  }
+  function frame() {
+    s.t += .016; s.x += (s.tx - s.x) * .12; s.y += (s.ty - s.y) * .12; s.k += (s.tk - s.k) * .08;
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, L.w, L.h);
+    ctx.globalCompositeOperation = 'destination-out';
+    const sig = Math.max(120, L.w * .16);
+    for (let x = PITCH - GAP; x < L.w; x += PITCH) {
+      const dx = x - s.x, nx = Math.exp(-(dx * dx) / (2 * sig * sig));
+      L.lines.forEach((ln) => {
+        const dy = (ln.split + ln.bot) / 2 - s.y, near = s.k * nx * Math.exp(-(dy * dy) / (2 * (sig * .7) ** 2));
+        if (near < .02) return;
+        const span = ln.bot - ln.split;
+        // wavy top edge: lower (shorter lines) right under the cursor, rising away from it, slowly drifting
+        const wave = .5 + .5 * Math.sin(x * .045 + s.t * 1.6) * Math.cos(x * .011 - s.t * .7);
+        const top = ln.split + span * Math.min(.6, .02 + .22 * wave + .16 * nx);
+        const g = ctx.createLinearGradient(0, top, 0, ln.bot);
+        g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, `rgba(0,0,0,${Math.min(1, near * 1.1).toFixed(3)})`);
+        ctx.fillStyle = g; ctx.fillRect(x, top, GAP, ln.bot - top + 2);
+      });
+    }
+    const url = `url(${cv.toDataURL()})`;
+    title.style.webkitMaskImage = url; title.style.maskImage = url;
+    if (s.tk === 0 && s.k < .01) {
+      running = false; title.style.webkitMaskImage = title.style.maskImage = ''; title.classList.remove('is-lines'); return;
+    }
+    requestAnimationFrame(frame);
+  }
+  const pos = (e) => { const r = title.getBoundingClientRect(); s.tx = e.clientX - r.left; s.ty = e.clientY - r.top; };
+  title.addEventListener('pointerenter', (e) => {
+    if (!L) layout(); if (!L) return; pos(e); if (s.k < .02) { s.x = s.tx; s.y = s.ty; }
+    s.tk = 1; title.classList.add('is-lines');
+    if (!running) { running = true; requestAnimationFrame(frame); }
+  });
+  title.addEventListener('pointermove', pos);
+  title.addEventListener('pointerleave', () => { s.tk = 0; });
+  addEventListener('resize', () => { L = null; });
+})();
+
+/* ================= Alma stage background: green fluid light (WebGL) =================
+   Domain-warped noise in deep → mint greens, a soft glowing orb that drifts toward the cursor,
+   fine film grain, and a ripple pulse on click. Renders only while on screen. */
+window.__almaFluid = (cv) => {
+  const gl = cv.getContext('webgl', { premultipliedAlpha: false, antialias: false });
+  if (!gl) return;
+  const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const fs = `precision highp float;
+uniform vec2 R;uniform float T;uniform vec2 M;uniform float P;uniform vec2 PC;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+void main(){
+  vec2 uv=gl_FragCoord.xy/R, q=(gl_FragCoord.xy-.5*R)/R.y;
+  float t=T*.06;
+  vec2 w=vec2(fbm(q*1.6+vec2(0.,t)),fbm(q*1.6+vec2(5.2,-t)));
+  float f=fbm(q*1.2+2.2*w+vec2(t*.5,-t*.3));
+  vec2 m=(M-.5*R)/R.y;
+  float d=length(q-m);
+  // ripple pulse from the last click
+  float pr=length(q-(PC-.5*R)/R.y), ring=P*exp(-pow((pr-(1.-P)*.9)*9.,2.));
+  float orb=exp(-d*d*9.)*(.75+.25*sin(T*.7))+ring*.6;
+  vec3 deep=vec3(.004,.10,.07), mid=vec3(.06,.34,.26), mint=vec3(.39,.83,.53), lime=vec3(.81,.96,.34);
+  vec3 c=mix(deep,mid,smoothstep(.25,.85,f));
+  c=mix(c,mint,smoothstep(.55,1.,f*w.x)*.55);
+  c+=mint*orb*.55+lime*pow(orb,3.)*.35;
+  c*=.78+.22*smoothstep(1.2,.2,length(uv-.5)*1.4);
+  c+=(h(gl_FragCoord.xy+fract(T)*91.)-.5)*.045;
+  gl_FragColor=vec4(c,1.);
+}`;
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = (k) => gl.getUniformLocation(pr, k), uR = U('R'), uT = U('T'), uM = U('M'), uP = U('P'), uPC = U('PC');
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let w = 0, hh = 0, vis = false, raf = 0, t0 = performance.now(), pulse = 0;
+  const m = { x: 0, y: 0, tx: 0, ty: 0 }, pc = { x: 0, y: 0 };
+  const size = () => { const d = Math.min(1.5, devicePixelRatio || 1), r = cv.getBoundingClientRect(); w = cv.width = Math.max(2, r.width * d | 0); hh = cv.height = Math.max(2, r.height * d | 0); gl.viewport(0, 0, w, hh); if (!m.x) { m.x = m.tx = w * .38; m.y = m.ty = hh * .58; } };
+  const frame = (now) => {
+    raf = 0; const T = (now - t0) / 1000;
+    m.x += (m.tx - m.x) * .04; m.y += (m.ty - m.y) * .04; pulse = Math.max(0, pulse - .012);
+    gl.uniform2f(uR, w, hh); gl.uniform1f(uT, RM ? 8 : T); gl.uniform2f(uM, m.x, m.y); gl.uniform1f(uP, pulse); gl.uniform2f(uPC, pc.x, pc.y);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (vis && !RM) raf = requestAnimationFrame(frame);
+  };
+  const host = cv.parentElement, d = () => Math.min(1.5, devicePixelRatio || 1);
+  host.addEventListener('pointermove', (e) => { const r = cv.getBoundingClientRect(); m.tx = (e.clientX - r.left) * d(); m.ty = (r.bottom - e.clientY) * d(); });
+  host.addEventListener('pointerdown', (e) => { const r = cv.getBoundingClientRect(); pc.x = (e.clientX - r.left) * d(); pc.y = (r.bottom - e.clientY) * d(); pulse = 1; });
+  new IntersectionObserver(([e]) => { vis = e.isIntersecting; if (vis && !raf) raf = requestAnimationFrame(frame); }).observe(cv);
+  addEventListener('resize', size); size(); requestAnimationFrame(frame);
+};
+
+/* ================= Alma stage: "Ask Alma" palette — opens on scroll, filters, glides, answers ================= */
+(() => {
+  const stage = document.querySelector('.alma-stage'); if (!stage) return;
+  const pal = stage.querySelector('.palette'), list = stage.querySelector('.pal-list'), hl = list.querySelector('.pal-hl');
+  const field = stage.querySelector('.pal-ai'), input = stage.querySelector('.pal-input'), send = stage.querySelector('.pal-ai__send'), reply = stage.querySelector('.pal-reply');
+  const rows = [...list.querySelectorAll('button')], heads = [...list.querySelectorAll('h6')];
+  window.__almaFluid && window.__almaFluid(stage.querySelector('.alma-stage__fluid'));
+  // demo replies: qualitative only (no figures), they show the shape of an answer, not real data
+  const ANSWERS = [
+    'Opening the <b>Bu Tinah</b> alert: radar imagery, the affected area and nearby seagrass beds.',
+    'Opening the <b>Al Wathba</b> alert: new bare-ground change since the last pass, with a field-check request.',
+    'Opening the <b>Abu Dhabi</b> natural-cover report and its change over the last year.',
+    'Alma is ranking habitats by <b>trend and severity</b> across your sites…',
+    'Alma is tracing <b>where and why</b> the habitat is changing, layer by layer…',
+    'Alma is ranking projects by <b>survival, risk and deadlines</b>…',
+    'Alma is summarising <b>germination and survival</b> across seeding campaigns…',
+    'Showing your <b>projects as a list</b>, sorted by severity.',
+    '<b>Habitat layers</b> toggled on the map.',
+  ];
+  let active = -1, kbd = false;
+  const vis = () => rows.filter((r) => !r.hidden);
+  const glide = (r) => {
+    if (!r) { list.classList.remove('hl-on'); rows.forEach((x) => x.classList.remove('hov')); return; }
+    hl.style.transform = `translateY(${r.offsetTop}px)`; hl.style.height = r.offsetHeight + 'px';
+    list.classList.add('hl-on'); rows.forEach((x) => x.classList.toggle('hov', x === r));
+  };
+  list.addEventListener('pointermove', (e) => {
+    kbd = false; const r = e.target.closest('button'); if (!r) return;
+    hl.style.setProperty('--mx', (e.clientX - list.getBoundingClientRect().left) + 'px'); glide(r);
+  });
+  list.addEventListener('pointerleave', () => !kbd && glide(null));
+  const answer = (i, q) => {
+    reply.hidden = false; reply.style.animation = 'none'; reply.offsetHeight; reply.style.animation = '';
+    reply.innerHTML = i >= 0 ? ANSWERS[i] : `Alma is looking into “${q.replace(/[<>&]/g, '')}” across your sites…`;
+  };
+  rows.forEach((r, i) => r.addEventListener('click', () => { input.value = r.querySelector('span').textContent; sync(); answer(i); }));
+  const sync = () => {
+    const q = input.value.trim().toLowerCase(); field.classList.toggle('has-text', !!q); send.disabled = !q;
+    rows.forEach((r) => { r.hidden = !!q && !r.textContent.toLowerCase().includes(q); });
+    heads.forEach((h) => { let n = h.nextElementSibling, any = false; while (n && n.tagName === 'BUTTON') { any = any || !n.hidden; n = n.nextElementSibling; } h.hidden = !any; });
+    active = -1; glide(null);
+  };
+  input.addEventListener('input', sync);
+  input.addEventListener('keydown', (e) => {
+    const v = vis();
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); kbd = true; active = (active + (e.key === 'ArrowDown' ? 1 : -1) + v.length) % v.length; glide(v[active]); v[active]?.scrollIntoView({ block: 'nearest' }); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (active >= 0 && v[active]) v[active].click(); else if (input.value.trim()) answer(-1, input.value.trim()); }
+    else if (e.key === 'Escape') { input.value = ''; sync(); reply.hidden = true; }
+  });
+  send.addEventListener('click', () => input.value.trim() && answer(-1, input.value.trim()));
+  // opens by itself as the card scrolls into view, closes again when scrolled well away (replays)
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting) pal.classList.add('open');
+    else if (e.boundingClientRect.top > 0) { pal.classList.remove('open'); reply.hidden = true; input.value = ''; sync(); }
+  }, { threshold: .45 }).observe(stage);
 })();
