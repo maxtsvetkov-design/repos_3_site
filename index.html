@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif:wght@400;600;700&family=Noto+Serif+Display:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=c3">
-<link rel="stylesheet" href="fx.css?v=c3">
+<link rel="stylesheet" href="styles.css?v=e13">
+<link rel="stylesheet" href="fx.css?v=e13">
 </head>
 <body>
 <div class="progress" aria-hidden="true"><span></span></div>
@@ -25,6 +25,7 @@
       <img class="logo__u" src="assets/logo-union.svg" alt="">
       <img class="logo__n" src="assets/logo-union-n.svg" alt="">
       <span class="logo__dot"></span>
+      <img class="logo__dark" src="assets/logo-on-dark.svg" alt="">
     </a>
     <nav class="nav__links" aria-label="Primary">
       <a href="#platform">NabatOS</a>
@@ -120,7 +121,7 @@
     <path class="geo__l" transform="translate(748.6 528.65)" d="M399.826 0V214.105C399.826 311.354 316.766 391.349 215.792 391.349H0V178.812C0.000115963 80.7792 83.8742 0 184.848 0H399.826Z" pathLength="1"/>
     <path class="geo__l" transform="translate(1146.4 202)" d="M733.553 0V392.813C733.553 571.234 581.165 718 395.909 718H0V328.063C0.000212755 148.204 153.882 0 339.138 0H733.553Z" pathLength="1"/>
   </g></svg>
-    <p class="story__text" data-story-text>Nabat builds the operating system for nature to make ecosystems measurable, bankable assets. Our platform turns satellite, drone and field data into living maps, guides restoration across coastlines and drylands, and verifies every hectare with evidence that holds up.</p>
+    <p class="story__text" data-story-text>Nature, made measurable. Mapped, restored, verified.</p>
   </div>
 </section>
 
@@ -150,17 +151,21 @@
           <p class="alma__body">It drives every analysis in NabatOS: from land cover classification and site suitability scoring to biomass estimation, carbon sequestration modeling, and real-time health change detection. Purpose-built for the ecosystems where no off-the-shelf model works.</p>
         </div>
         <div class="alma__frame">
-          <div class="alma__img">
-            <img class="av is-on" data-av="detect" src="assets/alma-screen.png" alt="Alma detecting greater flamingos in drone imagery">
-            <img class="av" data-av="structure" src="assets/alma-media-1.png" alt="LiDAR point cloud of a forest stand">
-            <canvas class="av" data-av="height" role="img" aria-label="Canopy height model derived from the point cloud"></canvas>
+          <div class="alma__img alma-stage">
+            <canvas class="alma-stage__fluid" aria-hidden="true"></canvas>
+            <div class="palette" aria-label="Ask Alma, the NabatOS assistant">
+              <div class="pal">
+                <label class="pal-in pal-ai">
+                  <span class="pal-ai__orb" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.14 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/></svg></span>
+                  <input class="pal-input" placeholder="Ask Alma about your portfolio…" aria-label="Ask Alma a question" autocomplete="off">
+                  <span class="pal-ai__hint" aria-hidden="true">↵ to ask</span>
+                  <button type="button" class="pal-ai__send" aria-label="Ask Alma" disabled><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></button>
+                </label>
+                <div class="pal-list" data-lenis-prevent><i class="pal-hl" aria-hidden="true"></i><h6>Recent critical</h6><button type="button" class="crit" style="--k:0"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/></svg><span>Possible oil slick off Bu Tinah · 20 min</span><svg class="pal-arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="crit" style="--k:1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg><span>New dumpsite at Al Wathba · 9 h</span><svg class="pal-arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="" style="--k:2"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></svg><span>Abu Dhabi – Natural cover at 69% · 1 h</span><svg class="pal-arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h6>Ask Alma</h6><button type="button" class="" style="--k:3"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><span>Which habitats are in trouble?</span><svg class="pal-arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="" style="--k:4"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><span>Why is this habitat declining, and where?</span><svg class="pal-arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="" style="--k:5"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><span>Which project needs attention first?</span><svg class="pal-arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="" style="--k:6"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><span>How are the seeding campaigns going?</span><svg class="pal-arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h6>Popular actions</h6><button type="button" class="" style="--k:7"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></svg><span>Show projects as a list</span><svg class="pal-arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="" style="--k:8"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg><span>Toggle habitat layers</span><svg class="pal-arr" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+                <p class="pal-reply" aria-live="polite" hidden></p>
+              </div>
+            </div>
           </div>
-          <div class="av__tabs" role="group" aria-label="Alma outputs">
-            <button type="button" class="is-on" data-to="detect">Species</button>
-            <button type="button" data-to="structure">Structure</button>
-            <button type="button" data-to="height">Height</button>
-          </div>
-          <p class="av__cap" aria-live="polite">Greater flamingo · 11 detected</p>
         </div>
       </div>
       <div class="alma__stats">
@@ -176,13 +181,28 @@
       <span class="pill pill--light">Powered by Alma</span>
       <div class="models__intro"><h3 class="models__title">Task-specific AI models</h3><img class="models__spark" src="assets/models/sparkle.svg" alt="" width="20" height="20"></div>
       <ul class="models__chips"><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Site suitability scoring</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Image &amp; video segmentation</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Biomass estimation</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Habitat health index</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Seed &amp; sapling distribution</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Land cover classification</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Habitat classification</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Land erosion detection</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Vegetation height &amp; canopy estimation</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Habitat &amp; health change detection</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Flora &amp; fauna species ID</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Carbon sequestration estimation</li></ul>
-      <div class="models__strip" aria-hidden="true">
-        <div class="models__track">
-          <figure class="mshot"><img src="assets/models/shot-1.jpg" alt=""></figure>
-          <figure class="mshot"><img src="assets/models/shot-2.jpg" alt=""></figure>
-          <figure class="mshot"><img src="assets/models/shot-4.jpg" alt=""></figure>
-          <figure class="mshot"><img src="assets/models/shot-9.jpg" alt=""></figure>
+      <div class="mgal">
+        <div class="models__strip" role="region" aria-roledescription="carousel" aria-label="NabatOS model outputs" tabindex="0">
+          <div class="models__track">
+            <figure class="mshot" aria-roledescription="slide" aria-label="1 of 8"><img src="assets/models/nos-1.jpg" alt="NabatOS: Elevation map with detected litter" draggable="false"></figure>
+            <figure class="mshot" aria-roledescription="slide" aria-label="2 of 8"><img src="assets/models/nos-2.jpg" alt="NabatOS: Insights panel with habitat and land cover" draggable="false" loading="lazy"></figure>
+            <figure class="mshot" aria-roledescription="slide" aria-label="3 of 8"><img src="assets/models/nos-3.jpg" alt="NabatOS: SAVI layer with bird detections" draggable="false" loading="lazy"></figure>
+            <figure class="mshot" aria-roledescription="slide" aria-label="4 of 8"><img src="assets/models/nos-4.jpg" alt="NabatOS: Vegetation height grid over dunes" draggable="false" loading="lazy"></figure>
+            <figure class="mshot" aria-roledescription="slide" aria-label="5 of 8"><img src="assets/models/nos-5.jpg" alt="NabatOS: Species detections across dunes" draggable="false" loading="lazy"></figure>
+            <figure class="mshot" aria-roledescription="slide" aria-label="6 of 8"><img src="assets/models/nos-6.jpg" alt="NabatOS: Updates feed with critical alerts" draggable="false" loading="lazy"></figure>
+            <figure class="mshot" aria-roledescription="slide" aria-label="7 of 8"><img src="assets/models/nos-7.jpg" alt="NabatOS: Sapling detections on mangrove suitability" draggable="false" loading="lazy"></figure>
+            <figure class="mshot" aria-roledescription="slide" aria-label="8 of 8"><img src="assets/models/nos-8.jpg" alt="NabatOS: Water and hydrology insights" draggable="false" loading="lazy"></figure>
+          </div>
         </div>
+        <div class="mgal__bar">
+          <p class="mgal__count" aria-live="polite" aria-atomic="true"><b>01</b><span>&nbsp;/ 08</span></p>
+          <div class="mgal__prog" aria-hidden="true"><i></i></div>
+          <div class="mgal__nav">
+            <button type="button" class="mgal__btn" data-dir="-1" aria-label="Previous screen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+            <button type="button" class="mgal__btn" data-dir="1" aria-label="Next screen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+          </div>
+        </div>
+        <span class="mgal__cursor" aria-hidden="true"><span>Drag</span></span>
       </div>
       <div class="band band--dark">
         <img class="band__tex" src="assets/cta-band-texture.png" alt="" aria-hidden="true">
@@ -224,7 +244,7 @@
   <div class="services__body">
     <div class="bento" data-stagger>
       <article class="svc svc--01">
-        <div class="svc__media" data-clip><img src="assets/svc-01.png" alt="Mangrove leaves" data-parallax="8"></div>
+        <div class="svc__media" data-clip><img src="assets/svc-01.png" alt="Mangrove leaves"></div>
         <i class="svc__grad"></i>
         <div class="svc__content">
           <span class="svc__num">01</span>
@@ -240,7 +260,7 @@
         </div>
       </article>
       <article class="svc svc--03">
-        <div class="svc__media"><img src="assets/svc-03.png" alt="Seeding drone over the coast" data-parallax="8"></div>
+        <div class="svc__media"><img src="assets/svc-03.png" alt="Seeding drone over the coast"></div>
         <div class="svc__content svc__content--end">
           <span class="svc__num">03</span>
           <h3>Aerial seeding</h3>
@@ -385,7 +405,7 @@
         <figure class="member"><div class="member__img"><img style="--z:1.72" src="assets/team-5.png" alt="Nada El Shanawany"></div><figcaption><b>Nada El Shanawany</b><span>Senior Ecology Manager</span></figcaption></figure>
         <figure class="member"><div class="member__img"><img style="--z:2.07" src="assets/team-6.png" alt="Stevie-Joe Van De Peer"></div><figcaption><b>Stevie-Joe Van De Peer</b><span>Flight Operations Manager</span></figcaption></figure>
         <figure class="member"><div class="member__img"><img style="--z:2.1" src="assets/team-7.png" alt="Amine Marrakchi"></div><figcaption><b>Amine Marrakchi</b><span>Strategy Project Manager</span></figcaption></figure>
-        <figure class="member"><div class="member__img"><img src="assets/team-8.png" alt="Scott Breadmore"></div><figcaption><b>Scott Breadmore</b><span>Business Development Director</span></figcaption></figure>
+        <figure class="member"><div class="member__img"><img src="assets/team-scott.png" alt="Scott Breadmore"></div><figcaption><b>Scott Breadmore</b><span>Business Development Director</span></figcaption></figure>
       </div>
       <div class="marquee__group team__row" aria-hidden="true">
         <figure class="member"><div class="member__img"><img src="assets/team-1.png" alt="Reda Nidhakou"></div><figcaption><b>Reda Nidhakou</b><span>Chief Executive Officer</span></figcaption></figure>
@@ -395,7 +415,7 @@
         <figure class="member"><div class="member__img"><img style="--z:1.72" src="assets/team-5.png" alt="Nada El Shanawany"></div><figcaption><b>Nada El Shanawany</b><span>Senior Ecology Manager</span></figcaption></figure>
         <figure class="member"><div class="member__img"><img style="--z:2.07" src="assets/team-6.png" alt="Stevie-Joe Van De Peer"></div><figcaption><b>Stevie-Joe Van De Peer</b><span>Flight Operations Manager</span></figcaption></figure>
         <figure class="member"><div class="member__img"><img style="--z:2.1" src="assets/team-7.png" alt="Amine Marrakchi"></div><figcaption><b>Amine Marrakchi</b><span>Strategy Project Manager</span></figcaption></figure>
-        <figure class="member"><div class="member__img"><img src="assets/team-8.png" alt="Scott Breadmore"></div><figcaption><b>Scott Breadmore</b><span>Business Development Director</span></figcaption></figure>
+        <figure class="member"><div class="member__img"><img src="assets/team-scott.png" alt="Scott Breadmore"></div><figcaption><b>Scott Breadmore</b><span>Business Development Director</span></figcaption></figure>
       </div>
     </div>
   </div>
@@ -486,7 +506,7 @@
 <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-<script src="main.js?v=c3"></script>
-<script src="fx.js?v=calm1"></script>
+<script src="main.js?v=e13"></script>
+<script src="fx.js?v=e13"></script>
 </body>
 </html>

@@ -62,7 +62,7 @@ b { font-weight: 700; }
 .magnetic { will-change: transform; }
 
 /* ===== Logo ===== */
-.logo { position: relative; display: block; width: 99.396px; height: 25.443px; flex-shrink: 0; }
+.logo { position: relative; display: block; width: 130px; height: 33.277px; flex-shrink: 0; }
 .logo img { position: absolute; width: auto; height: auto; }
 .logo__u { inset: 0 7.81% 0 0; width: 92.19% !important; height: 100% !important; }
 .logo__n { inset: 23.9% 83.18% 1.38% 0; width: 16.82% !important; height: 74.72% !important; }
