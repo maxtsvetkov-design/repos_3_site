@@ -313,6 +313,30 @@
 
   // the globe pin is created after main.js / fx.js made their triggers: re-order everything by page position
   ST.sort(); ST.refresh();
+  /* Globe tabs: one leaf-shaped indicator slides between products, stretching and flipping its corners on the way */
+  (() => {
+    const nav = $('.hg-tabs'); if (!nav) return;
+    const btns = $$('button', nav), ind = document.createElement('span');
+    ind.className = 'hg-tabs__ind'; nav.prepend(ind);
+    let last = -1;
+    const go = (instant) => {
+      const i = btns.findIndex((b) => b.classList.contains('is-on')); if (i < 0) return;
+      if (i === last && !instant) return;
+      const b = btns[i], x = b.offsetLeft, w = b.offsetWidth, c = getComputedStyle(b).getPropertyValue('--c').trim();
+      if (instant || reduce || last < 0) { G.set(ind, { x, width: w, '--c': c }); last = i; return; }
+      const from = btns[last], dir = i > last ? 1 : -1, x0 = from.offsetLeft, w0 = from.offsetWidth;
+      const left = Math.min(x0, x), span = Math.max(x0 + w0, x + w) - left;
+      last = i;
+      G.timeline({ defaults: { overwrite: 'auto' } })
+        .to(ind, { x: left, width: span, skewX: -8 * dir, borderRadius: '20px 0 20px 0', '--c': c, duration: .38, ease: 'power3.in' })
+        .to(ind, { x, width: w, skewX: 0, borderRadius: '0 20px 0 20px', duration: .7, ease: 'expo.out' })
+        .fromTo(b, { scale: .94 }, { scale: 1, duration: .6, ease: 'back.out(2.4)' }, '<');
+    };
+    new MutationObserver(() => go()).observe(nav, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    addEventListener('resize', () => go(true));
+    go(true); setTimeout(() => go(true), 1500);
+  })();
+
   /* Video card: opens the Vimeo film with sound in a modal; the card keeps its muted loop */
   (() => {
     const card = $('.x-video__card'), f = card && $('.x-video__vimeo', card); if (!f) return;
