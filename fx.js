@@ -78,7 +78,7 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
   /* ---------- Hero: leaves drift, sway and part on scroll ---------- */
   if (!reduce && window.gsap) {
     const leaves = $$('.hero__bg i'), base = [-14, 38, -32];
-    leaves.forEach((b, i) => {
+    if (leaves.length) leaves.forEach((b, i) => {
       gsap.set(b, { rotation: base[i] });
       gsap.to(b, {
         x: () => gsap.utils.random(-60, 60), y: () => gsap.utils.random(-40, 40),
@@ -91,7 +91,7 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
       const xTo = gsap.quickTo(bg, 'x', { duration: 1.6, ease: 'power3' }), yTo = gsap.quickTo(bg, 'y', { duration: 1.6, ease: 'power3' });
       $('.hero').addEventListener('mousemove', (e) => { xTo((e.clientX / innerWidth - .5) * -30); yTo((e.clientY / innerHeight - .5) * -20); });
     }
-    gsap.to('.hero__bg', { yPercent: 25, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .8 } });
+    if (bg) gsap.to('.hero__bg', { yPercent: 25, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .8 } });
   }
 
   /* ---------- Buttons: directional wipe, label roll, arrow hand-off ---------- */

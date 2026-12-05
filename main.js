@@ -62,7 +62,8 @@
     // Endless loop driven by the pointer: right of centre glides forward, left glides back,
     // faster towards the edges; idles with a slow drift. Position wraps over the middle copy.
     const sec = $('.cases');
-    let pos = 0, v = 0, vT = 30, hold = 0;
+    const still = document.body.classList.contains('lt');   // light site: arrows only, no drift
+    let pos = 0, v = 0, vT = still ? 0 : 30, hold = 0;
     const L = () => N * slideW();
     const wrap = (x) => ((x % L()) + L()) % L();
     const place = () => { gsap.set(track, { x: -(L() + wrap(pos)) }); setActive(Math.round(wrap(pos) / slideW()) % N); };
@@ -71,14 +72,14 @@
       const d = Math.sign(t) * Math.max(0, Math.abs(t) - .18) / .82;
       vT = d * d * d * 1100 + d * 260;
     };
-    const onLeave = () => { vT = 30; };
+    const onLeave = () => { vT = still ? 0 : 30; };
     const tick = (time, dt) => {
       if (hold > 0) { hold -= dt; return; }
       v += (vT - v) * (1 - Math.exp(-dt / 1000 * 3));
       pos += v * dt / 1000; place();
     };
     gsap.ticker.add(tick);
-    sec.addEventListener('mousemove', onMove); sec.addEventListener('mouseleave', onLeave);
+    if (!still) { sec.addEventListener('mousemove', onMove); sec.addEventListener('mouseleave', onLeave); }
     casesST = { step: (dir) => {
       const sw = slideW(), o = { p: pos };
       hold = 1100; v = 0;
@@ -168,6 +169,7 @@
 
   /* ---------- Split helper (word masks) ---------- */
   function splitWords(el) {
+    if (!el) return [];
     const walk = (node) => {
       Array.from(node.childNodes).forEach((n) => {
         if (n.nodeType === 3) {
@@ -195,9 +197,8 @@
     .from('.hero__dots span', { scaleX: 0, transformOrigin: 'left', stagger: .1, duration: .8 }, '<.2')
     .from(heroWords, { yPercent: 105, duration: 1.4, stagger: .045, ease: 'power3.out' }, '<')
     .from('.hero__sub', { y: 12, autoAlpha: 0, duration: 1 }, '-=.9')
-    .from('.hero .btn-cta', { y: 12, autoAlpha: 0, duration: 1 }, '-=.8')
-    .from('.hero__media', { autoAlpha: 0, duration: 1.6, ease: 'power2.out' }, .2);
-  gsap.to('.hero__media', { yPercent: 10, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: .8 } });
+    .from('.hero .btn-cta', { y: 12, autoAlpha: 0, duration: 1 }, '-=.8');
+  // globe hero: the frame, HUD and globe intro live in hero-globe.js
 
   /* ---------- Two-way reveals ----------
      Every reveal plays in BOTH scroll directions: entering from below it rises up, entering from

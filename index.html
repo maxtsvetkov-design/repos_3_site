@@ -4,16 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nabat — The operating system for nature</title>
+<meta name="theme-color" content="#F4F4EF">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23246C5F%27/%3E%3Cpath d=%27M9 23V13a5 5 0 0 1 10 0v10%27 stroke=%27%23F4F4EF%27 stroke-width=%273.4%27 fill=%27none%27/%3E%3Crect x=%2222%27 y=%2219%27 width=%274%27 height=%274%27 rx=%271%27 fill=%27%2363D487%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif:wght@400;600;700&family=Noto+Serif+Display:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=Noto+Serif:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Serif+Display:wght@700;900&display=swap" rel="stylesheet">
+<!-- widget styles shared with the previous version (v1.html), then the light theme on top -->
 <link rel="stylesheet" href="styles.css?v=e13">
 <link rel="stylesheet" href="fx.css?v=e13">
+<link rel="stylesheet" href="hero-globe.css?v=g1">
+<link rel="stylesheet" href="light.css?v=l1">
 </head>
-<body>
+<body class="lt">
 <div class="progress" aria-hidden="true"><span></span></div>
 
-<!-- 01 Navigation -->
+<!-- preloader -->
+<div class="x-loader" aria-hidden="true">
+  <div class="x-loader__mark"><span>n</span><span>a</span><span>b</span><span>a</span><span>t</span><i></i></div>
+  <div class="x-loader__row"><span class="x-loader__k">Loading the operating system for nature</span><b class="x-loader__n">000</b></div>
+  <i class="x-loader__bar"><b></b></i>
+</div>
+
+<!-- cursor -->
+<div class="x-cursor" aria-hidden="true"><i class="x-cursor__dot"></i><span class="x-cursor__ring"><b class="x-cursor__label"></b></span></div>
+
 <header class="nav" id="nav">
   <div class="nav__inner">
     <div class="glass" aria-hidden="true">
@@ -31,63 +45,117 @@
       <a href="#platform">NabatOS</a>
       <a href="#services">Services</a>
       <a href="#solutions">Solutions</a>
-      <a href="#insights" class="nav__dd">Resources <img src="assets/chevron-down.svg" alt=""></a>
+      <a href="#cases">Case studies</a>
+      <a href="#insights">Insights</a>
+      <a href="#team">About us</a>
     </nav>
     <div class="nav__cta">
-      <a href="#" class="btn btn--outline magnetic">Access NabatOS</a>
-      <a href="#contact" class="btn btn--brand magnetic">Book a demo</a>
+      <a href="#contact" class="btn btn--brand magnetic">Get in touch</a>
     </div>
     <button class="nav__burger" aria-label="Menu"><span></span><span></span></button>
   </div>
 </header>
 
 <main id="top">
+
 <!-- 02 Hero -->
-<section class="hero">
-  <div class="hero__bg" aria-hidden="true"><i></i><i></i><i></i></div>
-  <div class="hero__inner wrap">
-    <div class="hero__copy">
-      <div class="hero__dots"><span></span><span></span></div>
-      <h1 class="hero__title" data-split>The operating system<br>for nature</h1>
-      <p class="hero__sub">Precise. Scalable. Verifiable.</p>
-      <a href="#contact" class="btn-cta magnetic"><span>Get in touch</span></a>
+<section class="x-hero" data-bg="#F4F4EF">
+  <canvas class="x-hero__globe" aria-hidden="true"></canvas>
+  <div class="x-hero__copy">
+    <p class="x-eyebrow x-eyebrow--c"><i></i>Nature-tech · AI × Ecology</p>
+    <h1 class="hero__title"><span class="x-hero__l1">The operating system</span> <span class="x-hero__l2">for nature</span></h1>
+    <p class="hero__sub">Precise. Scalable. Verifiable.</p>
+    <div class="x-hero__cta">
+      <a href="#contact" class="btn btn--brand magnetic" data-cursor="Talk">Get in touch</a>
+      <a href="#platform" class="x-btn-ghost magnetic">Explore NabatOS <span aria-hidden="true">→</span></a>
     </div>
-    <div class="hero__media" data-hero-media>
-      <canvas class="hero__particles" role="img" aria-label="Particles gathering into a leaf, a terrain model, a planet and the Nabat leaf geometry"></canvas>
+  </div>
+  <p class="x-hero__side">An end-to-end AI platform to restore and manage the planet's most critical ecosystems at scale.</p>
+  <a href="#build" class="x-hero__scroll"><i></i>Scroll to discover</a>
+</section>
+
+<!-- 03 What we build: depth collage -->
+<section class="x-collage" id="build" data-bg="#F4F4EF">
+  <div class="x-collage__stage">
+    <figure class="x-tile x-tile--1" data-depth=".9"><img src="assets/eco-coastal.png" alt="Mangroves on a coastal flat"></figure>
+    <figure class="x-tile x-tile--2" data-depth=".45"><img src="assets/svc-01.png" alt="Mangrove leaves"></figure>
+    <figure class="x-tile x-tile--3" data-depth="1.2"><img src="assets/hero-1.png" alt="Coastline from above"></figure>
+    <figure class="x-tile x-tile--4" data-depth=".6"><img src="assets/eco-dryland.png" alt="Dunes and planted dryland"></figure>
+    <figure class="x-tile x-tile--5" data-depth="1"><img src="assets/case-mangrove.png" alt="Seedlings on a tidal flat"></figure>
+    <figure class="x-tile x-tile--6" data-depth=".7"><img src="assets/sol-manage.png" alt="Ecologists surveying arid land"></figure>
+    <figure class="x-tile x-tile--7" data-depth="1.1"><img src="assets/svc-03.png" alt="Seeding drone over the coast"></figure>
+    <div class="x-collage__copy">
+      <p class="x-eyebrow x-eyebrow--c"><i></i>Our mission</p>
+      <h2 class="x-h2 x-h2--c" data-reveal-heading>Nabat is building the operating system for nature.</h2>
+      <p class="x-collage__sub" data-fade>An end-to-end AI platform to restore and manage the planet's most critical ecosystems at scale.</p>
     </div>
   </div>
 </section>
 
+<!-- 04 NabatOS on Earth: the wireframe opens into the live globe -->
+<section class="x-orbit" aria-label="NabatOS products on Earth">
+  <div class="x-orbit__pin">
+    <div class="x-orbit__frame" data-globe-hero>
+  <div class="hg-frame">
+    <canvas class="hg-stars" aria-hidden="true"></canvas>
+    <div class="hg-globe" id="hgGlobe" role="img" aria-label="Earth seen from orbit, touring Nabat OS products: Protect, Restore, Cultivate, Assess and Urban"></div>
+    <canvas class="hg-dots" aria-hidden="true"></canvas>
+    <div class="hg-shade" aria-hidden="true"></div>
+    <svg class="hg-svg" aria-hidden="true">
+      <defs>
+        <pattern id="hgHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="currentColor" stroke-width="1.2" opacity=".55"/></pattern>
+        <linearGradient id="hgRay" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
+      </defs>
+      <g class="hg-svg__rings"></g><g class="hg-svg__areas"></g><g class="hg-svg__arcs"></g><g class="hg-svg__rays"></g>
+    </svg>
+    <div class="hg-pins" aria-hidden="true"></div>
+    <div class="hg-flash" aria-hidden="true"></div>
 
-<section class="mission">
-  <div class="mission__inner">
-    <div class="mission__left">
-      <p class="eyebrow eyebrow--wide">Our mission</p>
-      <h2 class="mission__title" data-reveal-text>Nabat is building the operating system for nature.<br><br>An <b>end-to end AI platform</b> to restore and manage the planet's most <b>critical ecosystems at scale.</b></h2>
+    <!-- frame furniture -->
+    <i class="hg-tick hg-tick--tl" aria-hidden="true"></i><i class="hg-tick hg-tick--tr" aria-hidden="true"></i>
+    <i class="hg-tick hg-tick--bl" aria-hidden="true"></i><i class="hg-tick hg-tick--br" aria-hidden="true"></i>
+
+    <nav class="hg-tabs" aria-label="Nabat OS products">
+      <button type="button" data-i="0" style="--c:#5fd38f"><span class="hg-tabs__n">01</span>Protect<i><b></b></i></button>
+      <button type="button" data-i="1" style="--c:#86a9ff"><span class="hg-tabs__n">02</span>Restore<i><b></b></i></button>
+      <button type="button" data-i="2" style="--c:#e9a25a"><span class="hg-tabs__n">03</span>Cultivate<i><b></b></i></button>
+      <button type="button" data-i="3" style="--c:#c9a2ff"><span class="hg-tabs__n">04</span>Assess<i><b></b></i></button>
+      <button type="button" data-i="4" style="--c:#8fe6cf"><span class="hg-tabs__n">05</span>Urban<i><b></b></i></button>
+    </nav>
+    <div class="hg-attr" aria-hidden="true"></div>
+  </div>
     </div>
-    <div class="mission__right">
-      <div class="mission__text" data-fade>
-        <p>Nabat is a nature-tech company combining AI and ecological science to assess and monitor <b>coastal and dryland ecosystems</b>, and support restoration through nature-based solutions.</p>
-        <p>Our environmental monitoring solutions help organizations <b>understand ecosystem conditions, track restoration progress and make data-driven decisions</b> to protect, restore and manage ecosystems at scale</p>
-      </div>
-      <img class="mission__line" src="assets/mission-line.svg" alt="">
+    <div class="x-orbit__cap">
+      <p class="x-eyebrow"><i></i>Live · NabatOS on Earth</p>
+      <p class="x-orbit__t">Five products. One planet.</p>
     </div>
   </div>
 </section>
 
-
-<!-- 05 NabatOS -->
-<section class="platform" id="platform">
-  <div class="platform__intro wrap-1092">
-    <div class="platform__copy">
-      <p class="eyebrow">Platform</p>
-      <h2 class="h2" data-reveal-heading>NabatOS</h2>
-      <div class="platform__text" data-fade>
-        <p>A complete <b>AI-powered ecosystem management platform</b>, that supports the full journey of government environmental agencies, corporate ESGs, project developers, and nature investors.</p>
-        <p>From accurate data to scalable action, to verified outcomes.</p>
-      </div>
+<!-- 05 Mission: dash field -->
+<section class="x-mission" data-bg="#F7F9F3">
+  <canvas class="x-dash" aria-hidden="true"></canvas>
+  <div class="x-mission__in">
+    <p class="x-eyebrow x-eyebrow--c"><i></i>Our mission</p>
+    <h2 class="x-h2 x-h2--c" data-reveal-heading>Data-driven decisions to protect, restore and manage ecosystems.</h2>
+    <div class="x-mission__text" data-fade>
+      <p>Nabat is a nature-tech company combining AI and ecological science to assess and monitor <b>coastal and dryland ecosystems</b>, and support restoration through nature-based solutions.</p>
+      <p>Our environmental monitoring solutions help organisations <b>understand ecosystem conditions, track restoration progress and make data-driven decisions</b> to protect, restore and manage ecosystems at scale.</p>
     </div>
-    <div class="platform__media">
+  </div>
+</section>
+
+<!-- 06 NabatOS platform -->
+<section class="x-platform" id="platform" data-bg="#F4F4EF">
+  <div class="x-wrap x-platform__grid">
+    <div class="x-platform__copy">
+      <p class="x-eyebrow"><i></i>Platform</p>
+      <h2 class="x-h2" data-reveal-heading>NabatOS</h2>
+      <p class="x-lead" data-fade>A complete <b>AI-powered ecosystem management platform</b> that supports the full journey of government environmental agencies, corporate ESGs, project developers and nature investors.</p>
+      <p class="x-muted" data-fade>From accurate data to scalable action, to verified outcomes.</p>
+      <p class="x-hint" data-fade><i></i>Try it: draw an area on the map</p>
+    </div>
+    <div class="x-platform__media">
       <div class="platform__map rpm" data-clip>
         <svg class="rpm__svg" viewBox="985 345 520 520" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Abu Dhabi coast, mangrove site suitability">
           <defs><clipPath id="rpmClip" clipPathUnits="userSpaceOnUse"></clipPath></defs>
@@ -104,11 +172,17 @@
         <div class="rpp__legend"><i></i><div><span>Low</span><span>Suitability</span><span>High</span></div></div>
         <label class="lc__op"><span>Layer</span><input type="range" min="0" max="100" value="100" aria-label="Suitability layer opacity"></label>
       </div>
+      <ul class="x-feats">
+        <li class="x-feat"><p class="x-eyebrow"><i></i>Accurate data</p><p>Multi-sensor capture from drones, satellites and field sensors, analysed by Alma.</p></li>
+        <li class="x-feat"><p class="x-eyebrow"><i></i>Scalable action</p><p>Site suitability, seeding missions and monitoring run from one platform.</p></li>
+        <li class="x-feat"><p class="x-eyebrow"><i></i>Verified outcomes</p><p>Data-lineage-backed outcomes, audit-ready for carbon markets and compliance.</p></li>
+      </ul>
     </div>
   </div>
+</section>
 
-<!-- Story film: after the NabatOS intro -->
-<section class="story" aria-label="What Nabat does">
+<!-- 07 Statement film + Sites panel -->
+<section class="story x-story" data-bg="#F4F4EF" aria-label="What Nabat does">
   <div class="story__pin">
     <div class="story__media">
       <canvas class="story__video" data-frames="assets/video/drone-frames/f_" data-count="220" role="img" aria-label="Drone pan over the landscape"></canvas>
@@ -121,36 +195,48 @@
     <path class="geo__l" transform="translate(748.6 528.65)" d="M399.826 0V214.105C399.826 311.354 316.766 391.349 215.792 391.349H0V178.812C0.000115963 80.7792 83.8742 0 184.848 0H399.826Z" pathLength="1"/>
     <path class="geo__l" transform="translate(1146.4 202)" d="M733.553 0V392.813C733.553 571.234 581.165 718 395.909 718H0V328.063C0.000212755 148.204 153.882 0 339.138 0H733.553Z" pathLength="1"/>
   </g></svg>
-    <p class="story__text" data-story-text>Nature, made measurable. Mapped, restored, verified.</p>
+    <p class="story__text" data-story-text>NabatOS turns accurate data into scalable action. And scalable action into verified outcomes.</p>
   </div>
 </section>
 
-  <!-- Pinned stack: pipeline -> Alma -->
-  <div class="stack wrap">
-    <article class="stack__card pipeline" data-stack>
-      <span class="pill">Methodology</span>
-      <h3 class="pipeline__title" data-reveal-heading>NabatOS pipeline</h3>
-      <p class="pipeline__lead">Manages ecosystems from data capture to verified outcomes.</p>
+<!-- velocity ticker -->
+
+<!-- 08 Pipeline -->
+<section class="x-pipeline" id="pipeline" data-bg="#F7F9F3">
+  <div class="x-wrap">
+    <div class="x-head x-head--c">
+      <p class="x-eyebrow x-eyebrow--c"><i></i>Methodology</p>
+      <h2 class="x-h2 x-h2--c" data-reveal-heading>NabatOS pipeline</h2>
+      <p class="x-muted" data-fade>Manages ecosystems from data capture to verified outcomes.</p>
+    </div>
+    <div class="x-rail" aria-hidden="true">
+      <i class="x-rail__line"><b></b></i>
+      <span>01 Map</span><span>02 Assess</span><span>03 Plan</span><span>04 Restore</span><span>05 Monitor</span><span>06 Verify</span>
+    </div>
+    <article class="pipeline">
       <ol class="pipeline__grid">
-        <li class="step"><div class="step__top"><span>01</span><img src="assets/step-01.svg" alt=""></div><h4>Map</h4><p>Multi-sensor acquisition: survey drones, satellites, field sensors, LiDAR, SAR, optical. mm-resolution aerial and marine coverage. Data ingested directly into NabatOS for Alma-powered analysis.</p></li>
-        <li class="step"><div class="step__top"><span>02</span><img src="assets/step-02.svg" alt=""></div><h4>Assess</h4><p>Alma-powered habitat intelligence: land cover classification, species identification, canopy structure, biomass estimation, and health scoring — across the full site at scale.</p></li>
-        <li class="step"><div class="step__top"><span>03</span><img src="assets/step-03.svg" alt=""></div><h4>Plan</h4><p>AI-led site suitability scoring: restoration zone mapping integrating hydrology, salinity gradients, sediment dynamics, and species-habitat fit. Interventions tested against multiple failure conditions.</p></li>
-        <li class="step"><div class="step__top"><span>04</span><img src="assets/step-04.svg" alt=""></div><h4>Restore</h4><p>Autonomous seeding mission planning and execution: AI-optimized UAV flight paths, precision dispersal by site zone. Seed and sapling detection. Ground-truth integration for emergence confirmation.</p></li>
-        <li class="step"><div class="step__top"><span>05</span><img src="assets/step-05.svg" alt=""></div><h4>Monitor</h4><p>Continuous satellite and drone-based growth tracking: risk alerts and health change detection in near real-time. Stress signals detected before they become visible to the human eye.</p></li>
-        <li class="step"><div class="step__top"><span>06</span><img src="assets/step-06.svg" alt=""></div><h4>Verify</h4><p>Data-lineage-backed outcome verification: carbon sequestration estimates, biodiversity recovery metrics, audit-ready reporting for carbon markets and compliance.</p></li>
+        <li class="step"><div class="step__top"><span>01 / 06</span><img src="assets/step-01.svg" alt=""></div><h4>Map</h4><p>Multi-sensor acquisition: survey drones, satellites, field sensors, LiDAR, SAR, optical. mm-resolution aerial and marine coverage, ingested directly into NabatOS for Alma-powered analysis.</p></li>
+        <li class="step"><div class="step__top"><span>02 / 06</span><img src="assets/step-02.svg" alt=""></div><h4>Assess</h4><p>Alma-powered habitat intelligence: land cover classification, species identification, canopy structure, biomass estimation and health scoring across the full site.</p></li>
+        <li class="step"><div class="step__top"><span>03 / 06</span><img src="assets/step-03.svg" alt=""></div><h4>Plan</h4><p>AI-led site suitability scoring: restoration zone mapping integrating hydrology, salinity gradients, sediment dynamics and species-habitat fit. Interventions tested against multiple failure conditions.</p></li>
+        <li class="step"><div class="step__top"><span>04 / 06</span><img src="assets/step-04.svg" alt=""></div><h4>Restore</h4><p>Autonomous seeding mission planning and execution: AI-optimised UAV flight paths, precision dispersal by site zone, seed and sapling detection, ground-truth integration.</p></li>
+        <li class="step"><div class="step__top"><span>05 / 06</span><img src="assets/step-05.svg" alt=""></div><h4>Monitor</h4><p>Continuous satellite and drone-based growth tracking: risk alerts and health change detection in near real time. Stress signals detected before they are visible to the eye.</p></li>
+        <li class="step"><div class="step__top"><span>06 / 06</span><img src="assets/step-06.svg" alt=""></div><h4>Verify</h4><p>Data-lineage-backed outcome verification: carbon sequestration estimates, biodiversity recovery metrics, audit-ready reporting for carbon markets and compliance.</p></li>
       </ol>
     </article>
+  </div>
+</section>
 
-    <article class="stack__card alma" data-stack>
-      <i class="alma__dots" aria-hidden="true"></i>
-      <span class="pill pill--light">Intelligence layer</span>
-      <div class="alma__row">
-        <div class="alma__copy">
-          <h3 class="alma__title">Alma</h3>
-          <p class="alma__lead">Nabat's self-supervised geospatial AI foundation model — trained on petabytes of coastal and arid habitat data at mm-level resolution, across millions of hectares.</p>
-          <p class="alma__body">It drives every analysis in NabatOS: from land cover classification and site suitability scoring to biomass estimation, carbon sequestration modeling, and real-time health change detection. Purpose-built for the ecosystems where no off-the-shelf model works.</p>
-        </div>
-        <div class="alma__frame">
+<!-- 09 Alma -->
+<section class="x-alma" id="alma" data-bg="#F4F4EF">
+  <p class="x-eyebrow x-alma__k"><i></i>Intelligence layer</p>
+  <div class="x-alma__grid">
+    <div class="x-alma__col x-alma__col--l">
+      <span class="x-alma__n">01</span>
+      <h2 class="x-h2" data-reveal-heading>Alma</h2>
+      <p data-fade>Nabat's self-supervised geospatial AI foundation model, trained on petabytes of coastal and arid habitat data at mm-level resolution, across millions of hectares.</p>
+    </div>
+    <div class="x-radar">
+      <div class="x-radar__core">
           <div class="alma__img alma-stage">
             <canvas class="alma-stage__fluid" aria-hidden="true"></canvas>
             <div class="palette" aria-label="Ask Alma, the NabatOS assistant">
@@ -166,20 +252,24 @@
               </div>
             </div>
           </div>
-        </div>
       </div>
-      <div class="alma__stats">
-        <img class="alma__glow6" src="assets/alma-glow-6.svg" alt="" aria-hidden="true">
-        <div class="stat" style="--bg:rgba(137,173,173,.2)"><img class="stat__glow" src="assets/alma-glow-5.svg" alt=""><img class="stat__ic" src="assets/ic-scale.svg" alt=""><div><b>Millions ha</b><span>coverage</span></div></div>
-        <div class="stat" style="--bg:rgba(164,240,245,.2)"><img class="stat__glow" src="assets/alma-glow-9.svg" alt=""><img class="stat__ic" src="assets/ic-cloud-db.svg" alt=""><div><b>Petabytes</b><span>training data</span></div></div>
-        <div class="stat" style="--bg:rgba(181,255,211,.2)"><img class="stat__glow" src="assets/alma-glow-7.svg" alt=""><img class="stat__ic" src="assets/ic-height-width.svg" alt=""><div><b>mm-level</b><span>resolution</span></div></div>
-        <div class="stat" style="--bg:rgba(231,244,238,.2)"><img class="stat__glow" src="assets/alma-glow-8.svg" alt=""><img class="stat__ic" src="assets/ic-desert.svg" alt=""><div><b>Field-validated</b><span>by in-house ecologists</span></div></div>
-      </div>
-    </article>
+    </div>
+  </div>
+  <div class="x-stats">
+    <div><b>Millions ha</b><span>Coverage</span></div>
+    <div><b>Petabytes</b><span>Training data</span></div>
+    <div><b>mm-level</b><span>Resolution</span></div>
+    <div><b>Field-validated</b><span>By in-house ecologists</span></div>
+  </div>
+</section>
 
-    <article class="stack__card models" data-stack>
-      <span class="pill pill--light">Powered by Alma</span>
-      <div class="models__intro"><h3 class="models__title">Task-specific AI models</h3><img class="models__spark" src="assets/models/sparkle.svg" alt="" width="20" height="20"></div>
+<!-- 10 Task-specific AI models -->
+<section class="x-models models" data-bg="#F7F9F3">
+  <div class="x-head x-head--c">
+    <span class="pill x-eyebrow x-eyebrow--c"><i></i>Powered by Alma</span>
+    <div class="models__intro"><h2 class="models__title x-h2">Task-specific AI models</h2><img class="models__spark" src="assets/models/sparkle.svg" alt="" width="20" height="20"></div>
+    <p class="x-muted">Built on Alma, each model answers a specific question about a site.</p>
+  </div>
       <ul class="models__chips"><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Site suitability scoring</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Image &amp; video segmentation</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Biomass estimation</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Habitat health index</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Seed &amp; sapling distribution</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Land cover classification</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Habitat classification</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Land erosion detection</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Vegetation height &amp; canopy estimation</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Habitat &amp; health change detection</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Flora &amp; fauna species ID</li><li class="mchip"><img src="assets/models/check.svg" alt="" width="14" height="14">Carbon sequestration estimation</li></ul>
       <div class="mgal">
         <div class="models__strip" role="region" aria-roledescription="carousel" aria-label="NabatOS model outputs" tabindex="0">
@@ -204,19 +294,11 @@
         </div>
         <span class="mgal__cursor" aria-hidden="true"><span>Drag</span></span>
       </div>
-      <div class="band band--dark">
-        <img class="band__tex" src="assets/cta-band-texture.png" alt="" aria-hidden="true">
-        <div class="band__inner">
-          <p>See NabatOS in action</p>
-          <a href="#contact" class="btn-cta magnetic"><span>Book a demo</span></a>
-        </div>
-      </div>
-    </article>
-  </div>
+  <div class="x-cta-row"><p>See NabatOS in action</p><a href="#contact" class="btn btn--brand magnetic">Book a demo</a></div>
 </section>
 
-<!-- 06 Services -->
-<section class="tech" id="tech" aria-label="NabatOS in motion">
+<!-- 11 Orbit to pixel (pinned frames) -->
+<section class="tech x-tech" id="tech" aria-label="NabatOS in motion">
   <div class="tech__pin">
     <div class="tech__stage">
       <canvas class="tech__v is-on" data-frames="assets/video/site-frames/f_" data-count="143" role="img" aria-label="Zoom from orbit down to a single site"></canvas>
@@ -234,75 +316,40 @@
   </div>
 </section>
 
-<section class="services" id="services">
-  <div class="wrap-1092 services__head">
-    <img class="services__line" src="assets/services-line.svg" alt="">
-    <p class="eyebrow">services</p>
-    <h2 class="h2" data-reveal-heading>Nabat Services</h2>
-    <p class="services__lead" data-fade>Nabat expert services deliver real-world outcomes – combining science, technology, and community engagement.</p>
-  </div>
-  <div class="services__body">
-    <div class="bento" data-stagger>
-      <article class="svc svc--01">
-        <div class="svc__media" data-clip><img src="assets/svc-01.png" alt="Mangrove leaves"></div>
-        <i class="svc__grad"></i>
-        <div class="svc__content">
-          <span class="svc__num">01</span>
-          <div><h3>Nature program</h3><p>Design and deliver science-led restoration programs based on ecosystem conditions, restoration objectives, and site requirements.</p></div>
-        </div>
-      </article>
-      <article class="svc svc--02">
-        <div class="svc__media"><img src="assets/svc-02a.png" alt=""><img src="assets/svc-02b.png" alt="Survey drone in flight" class="svc__bottom"></div>
-        <div class="svc__glass">
-          <span class="svc__num">02</span>
-          <h3>Ecosystem data capture</h3>
-          <p>Capture high-resolution aerial and marine data using optical, LiDAR, and SAR technologies to create detailed ecosystem intelligence for restoration.</p>
-        </div>
-      </article>
-      <article class="svc svc--03">
-        <div class="svc__media"><img src="assets/svc-03.png" alt="Seeding drone over the coast"></div>
-        <div class="svc__content svc__content--end">
-          <span class="svc__num">03</span>
-          <h3>Aerial seeding</h3>
-          <p>Deploy large-scale restoration using autonomous aerial systems designed to improve the precision and efficiency of seeding operations.</p>
-        </div>
-      </article>
-      <article class="svc svc--04">
-        <div class="svc__top"><span class="svc__num">04</span><img src="assets/ic-flask.svg" alt=""></div>
-        <h3>Ecology consulting</h3>
-        <p>Apply ecological expertise, field validation, and ground-truthing to support restoration methodologies and ensure decisions are grounded in real-world conditions.</p>
-      </article>
-      <article class="svc svc--05">
-        <div class="svc__media"><img src="assets/svc-05.png" alt="Field team with drone equipment"></div>
-        <div class="svc__content svc__content--start">
-          <span class="svc__num">05</span>
-          <h3>Community engagement</h3>
-          <p>Build local capacity through knowledge transfer and community engagement to support long-term ecosystem restoration and stewardship.</p>
-        </div>
-      </article>
+<!-- 12 Services -->
+<section class="x-services" id="services" data-bg="#F4F4EF">
+  <div class="x-wrap">
+    <div class="x-head">
+      <p class="x-eyebrow"><i></i>Services</p>
+      <h2 class="x-h2" data-reveal-heading>Science-led services</h2>
+      <p class="x-muted" data-fade>Nabat expert services deliver real-world outcomes, combining science, technology and community engagement.</p>
     </div>
-    <div class="band band--light">
-      <div class="band__inner">
-        <p>Ready to design your program?</p>
-        <a href="#contact" class="btn-cta magnetic"><span>Book a demo</span></a>
-      </div>
+    <div class="x-bento">
+      <article class="x-svc x-svc--a" data-cursor="Explore"><div class="x-svc__img"><img src="assets/svc-01.png" alt="Mangrove leaves"></div><div class="x-svc__c"><span>01</span><h3>Nature program</h3><p>Design and deliver science-led restoration programmes based on ecosystem conditions, restoration objectives and site requirements.</p></div></article>
+      <article class="x-svc x-svc--b" data-cursor="Explore"><div class="x-svc__img"><img src="assets/svc-02b.png" alt="Survey drone in flight"></div><div class="x-svc__c"><span>02</span><h3>Ecosystem data capture</h3><p>Capture high-resolution aerial and marine data using optical, LiDAR and SAR technologies to create detailed ecosystem intelligence for restoration.</p></div></article>
+      <article class="x-svc x-svc--c" data-cursor="Explore"><div class="x-svc__img"><img src="assets/svc-03.png" alt="Seeding drone over the coast"></div><div class="x-svc__c"><span>03</span><h3>Aerial seeding</h3><p>Deploy large-scale restoration using autonomous aerial systems designed to improve the precision and efficiency of seeding operations.</p></div></article>
+      <article class="x-svc x-svc--d"><div class="x-svc__c"><span>04</span><h3>Ecology consulting</h3><p>Apply ecological expertise, field validation and ground-truthing to support restoration methodologies and ensure decisions are grounded in real-world conditions.</p></div><img class="x-svc__ic" src="assets/ic-flask.svg" alt=""></article>
+      <article class="x-svc x-svc--e" data-cursor="Explore"><div class="x-svc__img"><img src="assets/svc-05.png" alt="Field team with drone equipment"></div><div class="x-svc__c"><span>05</span><h3>Community engagement</h3><p>Build local capacity through knowledge transfer and community engagement to support long-term ecosystem restoration and stewardship.</p></div></article>
     </div>
+    <div class="x-cta-row x-cta-row--end"><p>Ready to design your programme?</p><a href="#contact" class="btn btn--brand magnetic">Book a demo</a></div>
   </div>
 </section>
 
-<!-- 07 Solutions -->
-<section class="solutions" id="solutions">
-  <div class="wrap-1080"><h2 class="h2" data-reveal-heading>Solutions</h2></div>
-  <div class="solutions__panel">
-    <h3 class="solutions__lead" data-reveal-text>Full-lifecycle solutions to <b>map</b>, <b>protect</b>, <b>restore</b> <br>and <b>manage</b> nature as infrastructure</h3>
+<!-- 13 Solutions -->
+<section class="x-solutions solutions" id="solutions" data-bg="#E7F4EE">
+  <div class="x-wrap">
+    <div class="x-head x-head--c">
+      <p class="x-eyebrow x-eyebrow--c"><i></i>Solutions</p>
+      <h2 class="x-h2 x-h2--c" data-reveal-heading>Full-lifecycle solutions to map, protect, restore and manage nature as infrastructure.</h2>
+    </div>
     <div class="sol-cards">
       <article class="sol">
         <div class="sol__img sol__img--protect"><img src="assets/sol-protect-bg.png" alt=""><img class="sol__ui" src="assets/sol-protect-ui.png" alt="NDVI layer panel over vegetation map"></div>
-        <div class="sol__body"><div class="sol__text"><h4>Nabat Protect™</h4><p class="sol__tag">Intelligence for nature policy</p><img src="assets/sol-line.svg" alt="" class="sol__rule"><p>Nation-scale AI mapping and surveillance that gives governments proof of ecosystem change to protect natural assets and enforce policy.</p><img src="assets/sol-line.svg" alt="" class="sol__rule"></div><div class="sol__pill">Government<br>agencies &amp; regulators</div></div>
+        <div class="sol__body"><div class="sol__text"><h4>Nabat Protect™</h4><p class="sol__tag">Intelligence for nature policy</p><img src="assets/sol-line.svg" alt="" class="sol__rule"><p>Nation-scale AI mapping and surveillance that gives governments proof of ecosystem change to protect natural assets and enforce policy.</p><img src="assets/sol-line.svg" alt="" class="sol__rule"></div><div class="sol__pill">Government agencies &amp; regulators</div></div>
       </article>
       <article class="sol">
         <div class="sol__img"><img class="bottom" src="assets/sol-manage.png" alt="Ecologists surveying arid land"></div>
-        <div class="sol__body"><div class="sol__text"><h4>Nabat Manage™</h4><p class="sol__tag">Track ecosystem condition</p><img src="assets/sol-line.svg" alt="" class="sol__rule"><p>Recurring monitoring of coastal &amp; arid ecosystems and rangelands, turning condition, degradation and recovery into clear insights landowners can act on.</p><img src="assets/sol-line.svg" alt="" class="sol__rule"></div><div class="sol__pill">Landowners &amp; ecosystem<br>managers</div></div>
+        <div class="sol__body"><div class="sol__text"><h4>Nabat Manage™</h4><p class="sol__tag">Track ecosystem condition</p><img src="assets/sol-line.svg" alt="" class="sol__rule"><p>Recurring monitoring of coastal &amp; arid ecosystems and rangelands, turning condition, degradation and recovery into clear insights landowners can act on.</p><img src="assets/sol-line.svg" alt="" class="sol__rule"></div><div class="sol__pill">Landowners &amp; ecosystem managers</div></div>
       </article>
       <article class="sol">
         <div class="sol__img sol__img--restore"><img src="assets/sol-restore.png" alt="Drone flying over a mangrove coastline"></div>
@@ -310,36 +357,37 @@
       </article>
       <article class="sol">
         <div class="sol__img sol__img--operate"><img src="assets/sol-operate-bg.png" alt=""><div class="sol__map"><img src="assets/sol-operate-map.png" alt="Tree crown detection over arid farmland"><img class="sol__layer" src="assets/sol-operate-layer.svg" alt=""></div></div>
-        <div class="sol__body"><div class="sol__text"><h4>Nabat Operate™</h4><p class="sol__tag">Intelligence for field operations</p><img src="assets/sol-line.svg" alt="" class="sol__rule"><p>Recurring monitoring that detects stress, mortality and irrigation issues - prioritizing targeted actions across forests and farms day to day.<br>&nbsp;</p><img src="assets/sol-line.svg" alt="" class="sol__rule"></div><div class="sol__pill">Forest &amp; farm<br>managers</div></div>
+        <div class="sol__body"><div class="sol__text"><h4>Nabat Operate™</h4><p class="sol__tag">Intelligence for field operations</p><img src="assets/sol-line.svg" alt="" class="sol__rule"><p>Recurring monitoring that detects stress, mortality and irrigation issues - prioritizing targeted actions across forests and farms day to day.<br>&nbsp;</p><img src="assets/sol-line.svg" alt="" class="sol__rule"></div><div class="sol__pill">Forest &amp; farm managers</div></div>
       </article>
     </div>
   </div>
 </section>
 
-<!-- 07b Ecosystem focus -->
-<section class="focus">
-  <div class="wrap-1282">
-    <h2 class="focus__title" data-reveal-heading>Our ecosystem focus</h2>
-    <div class="focus__grid" data-stagger>
-      <figure class="eco"><div class="eco__img" data-clip><img src="assets/eco-coastal.png" alt="Mangrove forest on the coast" data-parallax="10"><video class="eco__v" data-src="assets/video/elevation.mp4" muted loop playsinline preload="none" aria-label="Terrain elevation model"></video></div><figcaption>Coastal ecosystems</figcaption></figure>
-      <figure class="eco"><div class="eco__img" data-clip><img src="assets/eco-dryland.png" alt="Desert dunes and planted dryland" data-parallax="10"><video class="eco__v" data-src="assets/video/heatmap.mp4" muted loop playsinline preload="none" aria-label="Vegetation health heatmap"></video></div><figcaption>Dryland ecosystems</figcaption></figure>
+<!-- 14 Ecosystem focus -->
+<section class="x-focus" data-bg="#F4F4EF">
+  <div class="x-wrap">
+    <div class="x-head x-head--split">
+      <div><p class="x-eyebrow"><i></i>Ecosystem focus</p><h2 class="x-h2" data-reveal-heading>Our ecosystem focus</h2></div>
+      <p class="x-muted" data-fade>Coastal and dryland habitats are where no off-the-shelf model works, so they are where Nabat works. Hover to reveal the analysis layer.</p>
+    </div>
+    <div class="x-focus__grid">
+      <figure class="eco x-eco" data-cursor="Scan"><div class="eco__img"><img src="assets/eco-coastal.png" alt="Mangrove forest on the coast"><video class="eco__v" data-src="assets/video/elevation.mp4" muted loop playsinline preload="none" aria-label="Terrain elevation model"></video></div><figcaption><span>01</span>Coastal ecosystems</figcaption></figure>
+      <figure class="eco x-eco" data-cursor="Scan"><div class="eco__img"><img src="assets/eco-dryland.png" alt="Desert dunes and planted dryland"><video class="eco__v" data-src="assets/video/heatmap.mp4" muted loop playsinline preload="none" aria-label="Vegetation health heatmap"></video></div><figcaption><span>02</span>Dryland ecosystems</figcaption></figure>
     </div>
   </div>
 </section>
 
-<!-- 08 Case studies -->
-<section class="cases" id="cases">
-  <div class="cases__head wrap">
-    <h2 class="h2" data-reveal-heading>Case studies</h2>
+<!-- 15 Case studies -->
+<section class="cases x-cases" id="cases" data-bg="#F7F9F3">
+  <div class="cases__head">
+    <div><p class="x-eyebrow"><i></i>Case studies</p><h2 class="x-h2" data-reveal-heading>Proof in the field</h2></div>
     <div class="cases__nav">
-      <button class="cases__btn" data-dir="-1" aria-label="Previous case study"><img src="assets/case-prev.svg" alt=""></button>
-      <button class="cases__btn" data-dir="1" aria-label="Next case study"><img src="assets/case-next.svg" alt=""></button>
+      <button class="cases__btn" data-dir="-1" aria-label="Previous case study"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+      <button class="cases__btn" data-dir="1" aria-label="Next case study"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
     </div>
   </div>
-  <div class="cases__viewport">
+  <div class="cases__viewport" data-cursor="Glide">
     <div class="cases__track"></div>
-    <img class="cases__fade cases__fade--l" src="assets/case-edge-fade.png" alt="" aria-hidden="true">
-    <img class="cases__fade cases__fade--r" src="assets/case-edge-fade.png" alt="" aria-hidden="true">
   </div>
   <template id="case-slides">
     <div class="case">
@@ -372,87 +420,70 @@
   </template>
 </section>
 
-<!-- Video block -->
-<section class="video">
-  <div class="video__inner">
-    <div class="video__copy">
-      <p class="eyebrow eyebrow--light">Nabat in action</p>
-      <h2 class="video__title" data-reveal-heading>See nature restoration in action</h2>
-      <p class="video__text">Discover how Nabat brings science, AI, and field expertise together to restore ecosystems — from planning to measurable outcomes.</p>
-    </div>
-    <button class="video__preview" aria-label="Play video" data-clip>
+<!-- 16 Nabat in action -->
+<section class="x-video" data-bg="#F4F4EF">
+  <div class="x-wrap">
+    <button class="video__preview x-video__card" aria-label="Play video" data-cursor="Play">
       <img class="video__still" src="assets/video-still.png" alt="" data-parallax="6">
-      <video class="video__media lazy-video" data-src="assets/video/ocean.mp4" poster="assets/video-still.png" muted loop playsinline preload="none"></video>
-      <img class="video__tint" src="assets/video-tint.png" alt="">
-      <span class="video__play magnetic"><img src="assets/video-play.svg" alt=""></span>
+      <iframe class="x-video__vimeo" data-vimeo="1240155650" data-h="b2bcbb0cfb" src="https://player.vimeo.com/video/1240155650?h=b2bcbb0cfb&amp;background=1&amp;autoplay=1&amp;loop=1&amp;muted=1&amp;dnt=1" allow="autoplay; fullscreen; picture-in-picture" title="Nabat in action" loading="lazy" tabindex="-1"></iframe>
+      <span class="x-video__shade"></span>
+      <span class="x-video__copy">
+        <span class="x-eyebrow x-eyebrow--on"><i></i>Nabat in action</span>
+        <span class="x-video__t">See nature restoration in action</span>
+        <span class="x-video__p">Discover how Nabat brings science, AI and field expertise together to restore ecosystems, from planning to measurable outcomes.</span>
+      </span>
+      <span class="video__play x-video__play"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
     </button>
   </div>
 </section>
 
-<!-- 09 Team -->
-<section class="team" id="team">
-  <div class="wrap team__head">
-    <h2 class="h2" data-reveal-heading>Our team</h2>
-    <p class="team__lead">Built at the intersection of AI, ecology, and large-scale field delivery.</p>
-  </div>
-  <div class="team__marquee marquee" data-speed="60">
-    <div class="marquee__track">
-      <div class="marquee__group team__row">
-        <figure class="member"><div class="member__img"><img src="assets/team-1.png" alt="Reda Nidhakou"></div><figcaption><b>Reda Nidhakou</b><span>Chief Executive Officer</span></figcaption></figure>
-        <figure class="member"><div class="member__img"><img style="--z:2.06" src="assets/team-2.png" alt="Mehdi Ajana"></div><figcaption><b>Mehdi Ajana</b><span>Vice President of Strategy &amp; Growth</span></figcaption></figure>
-        <figure class="member"><div class="member__img"><img src="assets/team-taha.png?v=2" alt="Taha Ghaznavi"></div><figcaption><b>Taha Ghaznavi</b><span>Chief Product Officer</span></figcaption></figure>
-        <figure class="member"><div class="member__img"><img style="--z:1.82" src="assets/team-4.png" alt="Georges Ibrahim"></div><figcaption><b>Georges Ibrahim</b><span>Vice President of Operations</span></figcaption></figure>
-        <figure class="member"><div class="member__img"><img style="--z:1.72" src="assets/team-5.png" alt="Nada El Shanawany"></div><figcaption><b>Nada El Shanawany</b><span>Senior Ecology Manager</span></figcaption></figure>
-        <figure class="member"><div class="member__img"><img style="--z:2.07" src="assets/team-6.png" alt="Stevie-Joe Van De Peer"></div><figcaption><b>Stevie-Joe Van De Peer</b><span>Flight Operations Manager</span></figcaption></figure>
-        <figure class="member"><div class="member__img"><img style="--z:2.1" src="assets/team-7.png" alt="Amine Marrakchi"></div><figcaption><b>Amine Marrakchi</b><span>Strategy Project Manager</span></figcaption></figure>
-        <figure class="member"><div class="member__img"><img src="assets/team-scott.png" alt="Scott Breadmore"></div><figcaption><b>Scott Breadmore</b><span>Business Development Director</span></figcaption></figure>
-      </div>
-      <div class="marquee__group team__row" aria-hidden="true">
-        <figure class="member"><div class="member__img"><img src="assets/team-1.png" alt="Reda Nidhakou"></div><figcaption><b>Reda Nidhakou</b><span>Chief Executive Officer</span></figcaption></figure>
-        <figure class="member"><div class="member__img"><img style="--z:2.06" src="assets/team-2.png" alt="Mehdi Ajana"></div><figcaption><b>Mehdi Ajana</b><span>Vice President of Strategy &amp; Growth</span></figcaption></figure>
-        <figure class="member"><div class="member__img"><img src="assets/team-taha.png?v=2" alt="Taha Ghaznavi"></div><figcaption><b>Taha Ghaznavi</b><span>Chief Product Officer</span></figcaption></figure>
-        <figure class="member"><div class="member__img"><img style="--z:1.82" src="assets/team-4.png" alt="Georges Ibrahim"></div><figcaption><b>Georges Ibrahim</b><span>Vice President of Operations</span></figcaption></figure>
-        <figure class="member"><div class="member__img"><img style="--z:1.72" src="assets/team-5.png" alt="Nada El Shanawany"></div><figcaption><b>Nada El Shanawany</b><span>Senior Ecology Manager</span></figcaption></figure>
-        <figure class="member"><div class="member__img"><img style="--z:2.07" src="assets/team-6.png" alt="Stevie-Joe Van De Peer"></div><figcaption><b>Stevie-Joe Van De Peer</b><span>Flight Operations Manager</span></figcaption></figure>
-        <figure class="member"><div class="member__img"><img style="--z:2.1" src="assets/team-7.png" alt="Amine Marrakchi"></div><figcaption><b>Amine Marrakchi</b><span>Strategy Project Manager</span></figcaption></figure>
-        <figure class="member"><div class="member__img"><img src="assets/team-scott.png" alt="Scott Breadmore"></div><figcaption><b>Scott Breadmore</b><span>Business Development Director</span></figcaption></figure>
-      </div>
+<!-- 17 Team -->
+<section class="x-team" id="team" data-bg="#F7F9F3">
+  <div class="x-wrap">
+    <div class="x-head">
+      <p class="x-eyebrow"><i></i>Our team</p>
+      <h2 class="x-h2" data-reveal-heading>Built at the intersection of AI, ecology and large-scale field delivery.</h2>
     </div>
-  </div>
-  <div class="team__actions wrap">
-    <i></i>
-    <a href="#" class="btn-cta btn-cta--sm magnetic"><span>About us</span></a>
-    <a href="#" class="btn btn--white magnetic">Join us</a>
-    <i></i>
+    <div class="x-team__grid">
+      <figure class="x-member"><div class="x-member__img"><img src="assets/team-1.png" alt="Reda Nidhakou"></div><figcaption><b>Reda Nidhakou</b><span>Chief Executive Officer</span></figcaption></figure>
+      <figure class="x-member"><div class="x-member__img"><img src="assets/team-2.png" alt="Mehdi Ajana"></div><figcaption><b>Mehdi Ajana</b><span>VP of Strategy &amp; Growth</span></figcaption></figure>
+      <figure class="x-member"><div class="x-member__img"><img src="assets/team-taha.png?v=2" alt="Taha Ghaznavi"></div><figcaption><b>Taha Ghaznavi</b><span>Chief Product Officer</span></figcaption></figure>
+      <figure class="x-member"><div class="x-member__img"><img src="assets/team-4.png" alt="Georges Ibrahim"></div><figcaption><b>Georges Ibrahim</b><span>VP of Operations</span></figcaption></figure>
+      <figure class="x-member"><div class="x-member__img"><img src="assets/team-5.png" alt="Nada El Shanawany"></div><figcaption><b>Nada El Shanawany</b><span>Senior Ecology Manager</span></figcaption></figure>
+      <figure class="x-member"><div class="x-member__img"><img src="assets/team-6.png" alt="Stevie-Joe Van De Peer"></div><figcaption><b>Stevie-Joe Van De Peer</b><span>Flight Operations Manager</span></figcaption></figure>
+      <figure class="x-member"><div class="x-member__img"><img src="assets/team-7.png" alt="Amine Marrakchi"></div><figcaption><b>Amine Marrakchi</b><span>Strategy Project Manager</span></figcaption></figure>
+      <figure class="x-member"><div class="x-member__img"><img src="assets/team-scott.png" alt="Scott Breadmore"></div><figcaption><b>Scott Breadmore</b><span>Business Development Director</span></figcaption></figure>
+    </div>
+    <div class="x-team__cta"><a href="#" class="btn btn--brand magnetic">About us</a><a href="#" class="x-btn-ghost magnetic">Join us</a></div>
   </div>
 </section>
 
-<!-- Insights -->
-<section class="insights" id="insights">
-  <div class="insights__panel">
-    <div class="insights__head">
-      <h2 class="h2" data-reveal-heading>Insights &amp; research</h2>
-      <a href="#" class="insights__all">View all</a>
+<!-- 18 Insights -->
+<section class="x-insights" id="insights" data-bg="#F4F4EF">
+  <div class="x-wrap">
+    <div class="x-head x-head--split">
+      <div><p class="x-eyebrow"><i></i>Insights &amp; research</p><h2 class="x-h2" data-reveal-heading>Insights &amp; research</h2></div>
+      <a href="#" class="x-link">View all <span aria-hidden="true">→</span></a>
     </div>
-    <div class="insights__grid">
-      <article class="art-lg" data-fade>
-        <div class="art-lg__img" data-clip><div class="art-lg__rot"><img src="assets/insight-large.png" alt="Mangrove propagules"></div></div>
-        <p class="meta">Research Paper // Nov 2024</p>
+    <div class="x-insights__grid">
+      <article class="art-lg x-art-lg" data-cursor="Read">
+        <div class="art-lg__img"><div class="art-lg__rot"><img src="assets/insight-large.png" alt="Mangrove propagules"></div></div>
+        <p class="x-meta">Research paper // Nov 2024</p>
         <h3>With data, the UAE's coastlines have a fighting chance</h3>
         <p>A comprehensive analysis of carbon sequestration rates in temperate rain forests using the Alma v4.2 model.</p>
       </article>
-      <div class="art-list" data-stagger>
-        <article class="art-sm"><div class="art-sm__img"><img style="left:-34px;top:-9px;width:179px;height:134px" src="assets/insight-1.png" alt="Seedling in sand"></div><div><p class="meta">Editorial // Oct 2024</p><h3>Technology designed to serve nature: A systems-led approach to restoration at scale</h3><p>The role of microscopic verification in high-value biodiversity credits.</p></div></article>
-        <article class="art-sm"><div class="art-sm__img"><img style="left:-17px;top:0;width:178px;height:134px" src="assets/insight-2.png" alt="Mangroves at sunset"></div><div><p class="meta">Field Update // Sept 2024</p><h3>The Financial Imperative for Investing in Nature-Based Solutions</h3><p>Nabat AI partners with local communities for large-scale mangrove restoration.</p></div></article>
-        <article class="art-sm"><div class="art-sm__img"><img style="left:-17px;top:0;width:178px;height:134px" src="assets/insight-2.png" alt="Mangroves at sunset"></div><div><p class="meta">Field Update // Sept 2024</p><h3>The Financial Imperative for Investing in Nature-Based Solutions</h3><p>Nabat AI partners with local communities for large-scale mangrove restoration.</p></div></article>
+      <div class="x-insights__list">
+        <article class="art-sm x-art-sm" data-cursor="Read"><div class="art-sm__img"><img src="assets/insight-1.png" alt="Seedling in sand"></div><div><p class="x-meta">Editorial // Oct 2024</p><h3>Technology designed to serve nature: a systems-led approach to restoration at scale</h3><p>The role of microscopic verification in high-value biodiversity credits.</p></div></article>
+        <article class="art-sm x-art-sm" data-cursor="Read"><div class="art-sm__img"><img src="assets/insight-2.png" alt="Mangroves at sunset"></div><div><p class="x-meta">Field update // Sept 2024</p><h3>The financial imperative for investing in nature-based solutions</h3><p>Nabat AI partners with local communities for large-scale mangrove restoration.</p></div></article>
+        <article class="art-sm x-art-sm" data-cursor="Read"><div class="art-sm__img"><img src="assets/eco-dryland.png" alt="Planted dryland among desert dunes"></div><div><p class="x-meta">Insight // [Date]</p><h3>[Headline: dryland restoration insight]</h3><p>[One-line summary of the article.]</p></div></article>
       </div>
     </div>
   </div>
 </section>
 
-<!-- Partners -->
-<section class="partners">
-  <div class="wrap"><h2 class="h2" data-reveal-heading>Our partners</h2></div>
+<!-- 19 Partners -->
+<section class="x-partners" data-bg="#FFFFFF">
+  <p class="x-eyebrow x-eyebrow--c"><i></i>Our partners</p>
   <div class="marquee partners__marquee" data-speed="35">
     <div class="marquee__track">
       <div class="marquee__group partners__row">
@@ -467,39 +498,31 @@
   </div>
 </section>
 
-<!-- Contact -->
-<section class="contact" id="contact">
-  <div class="wrap">
-    <h2 class="contact__title" data-reveal-heading>Ready to scale ecosystem restoration?</h2>
-    <p>Have a restoration project, ecosystem challenge, or nature-tech requirement? Talk to our team to explore how Nabat’s technology and restoration expertise can help you move from data to measurable action.</p>
-    <a href="mailto:contact@nabat.ai" class="btn-contact magnetic">Contact us</a>
+<!-- 20 Contact + wordmark -->
+<section class="x-contact" id="contact">
+  <div class="x-contact__bg"><video class="x-contact__v" data-src="assets/video/aerial-forest.mp4" muted loop playsinline preload="none" aria-hidden="true"></video></div>
+  <div class="x-contact__in">
+    <h2 class="x-contact__t" data-reveal-heading>Ready to scale ecosystem restoration?</h2>
+    <p data-fade>Have a restoration project, ecosystem challenge or nature-tech requirement? Talk to our team to explore how Nabat's technology and restoration expertise can help you move from data to measurable action.</p>
+    <a href="mailto:contact@nabat.ai" class="btn btn--mint magnetic" data-cursor="Write">Contact us</a>
   </div>
+  <div class="x-word" aria-hidden="true"><svg class="x-word__svg" viewBox="0 0 518 133"><g class="x-word__g x-word__g--abat"><path d="M234.521 36.7461C241.005 32.9635 248.571 31.8828 256.677 31.8828C270.727 31.8829 282.616 36.7458 292.343 46.4727C302.07 56.1996 306.933 68.6291 306.933 82.1387C306.933 95.6482 300.989 108.077 292.343 117.264C283.697 126.45 269.106 131.854 258.298 132.395C247.49 132.935 238.303 130.232 230.197 124.288C226.955 128.071 222.091 130.232 216.688 130.232H207.5V0H234.521V36.7461ZM361.867 31.9033C373.215 31.363 383.483 34.0656 391.589 40.0098C394.831 36.2271 399.695 34.0654 405.099 34.0654H413.745V130.254H404.559C398.614 130.254 394.29 128.092 391.048 124.31C383.483 129.713 379.159 132.415 365.109 132.415C351.059 132.415 338.63 127.552 329.443 117.825C320.257 108.098 314.853 95.1287 314.853 81.6191C314.853 68.1096 320.797 55.1403 329.443 46.4941C338.09 37.848 350.519 32.4437 361.867 31.9033ZM143.332 31.8818C154.68 31.3415 164.948 34.0431 173.054 39.9873C176.296 36.2048 181.16 34.0439 186.563 34.0439H195.21V130.232H186.022C180.078 130.232 175.755 128.071 172.513 124.288C164.947 129.692 160.624 132.394 146.574 132.394C132.524 132.394 120.095 127.53 110.908 117.803C101.722 108.076 96.3175 95.1071 96.3174 81.5977C96.3174 68.0881 102.262 55.1188 110.908 46.4727C119.555 37.8265 131.984 32.4222 143.332 31.8818ZM436.006 7.08008C441.95 7.08008 447.354 9.78238 451.137 15.7266C452.758 17.8881 453.299 20.5901 453.299 23.292V32.4775H476.535V48.6895C476.535 51.9316 475.454 54.0934 473.293 56.2549C471.131 58.4162 468.429 59.4971 465.728 59.4971H452.758V93.0059C452.758 96.248 453.185 100.392 454.488 101.695C457.039 104.246 459.805 104.535 462.507 104.535C467.31 104.535 469.04 104.204 471.468 103.529C472.817 103.125 476.181 101.704 477.076 101.107V125.971C474.638 127.984 470.391 130.828 463.025 130.828C452.218 130.828 443.572 127.586 437.087 121.102C430.062 114.617 426.819 105.97 426.819 95.7031V7.08008H436.006ZM365.109 59.4629C358.625 59.4629 352.681 62.1653 348.357 66.4883C344.034 70.8114 341.872 76.7556 341.872 83.2402C341.872 89.7247 344.034 95.1281 348.357 99.4512C352.681 103.774 358.084 106.477 365.109 106.477C372.004 106.477 377.336 104.393 382.129 99.7188C386.803 94.9259 388.887 89.6042 388.887 83.2402C388.887 76.7556 386.725 71.3517 381.861 66.4883C376.998 61.6249 371.594 59.4629 365.109 59.4629ZM146.574 59.4414C140.09 59.4414 134.145 62.1438 129.822 66.4668C125.499 70.7899 123.337 76.7341 123.337 83.2188C123.337 89.7033 125.499 95.1067 129.822 99.4297C134.145 103.753 139.549 106.455 146.574 106.455C153.476 106.455 158.812 104.367 163.609 99.6816C168.273 94.8929 170.352 89.5756 170.352 83.2188C170.352 76.7342 168.19 71.3302 163.326 66.4668C158.463 61.6034 153.059 59.4414 146.574 59.4414ZM256.136 58.3613C249.651 58.3614 243.707 61.0637 239.384 65.3867C235.061 69.7098 232.358 75.6541 232.358 82.1387C232.358 88.6232 235.061 94.5676 239.384 98.8906C243.707 103.214 249.651 105.915 256.136 105.915C262.62 105.915 268.025 103.754 272.889 98.8906C277.212 94.5676 279.913 88.6231 279.913 82.1387C279.913 75.6542 277.212 69.7098 272.889 65.3867C268.566 61.0636 262.62 58.3613 256.136 58.3613Z"/></g><g class="x-word__g x-word__g--dot"><path d="M515.392 102.384L515.392 111.647C515.392 120.23 515.392 124.521 512.725 127.187C510.059 129.854 505.768 129.854 497.185 129.854L488.525 129.854L488.525 120.59C488.525 112.007 488.525 107.716 491.191 105.05C493.858 102.384 498.149 102.384 506.732 102.384L515.392 102.384Z"/></g><g class="x-word__g x-word__g--n"><path d="M51.8135 31.6675C71.0762 31.931 86.6424 47.4114 87.0488 66.6392L87.0596 66.6431V130.636H71.2676C65.0731 130.636 60.0508 125.614 60.0508 119.419V68.021H60.0371V66.7534C60.037 61.1354 55.4823 56.5807 49.8643 56.5806H33.29C29.8327 56.5806 27.0293 59.3839 27.0293 62.8413L27.0283 68.021V130.636H0V57.7212H8.39941C16.6468 57.7202 20.8219 57.6693 23.4355 55.0562C25.4234 53.0682 25.929 50.1765 26.0576 45.2769V31.6646H50.7031C51.2803 31.6646 51.5693 31.6641 51.8135 31.6675Z"/></g></svg></div>
 </section>
 </main>
 
-<!-- Footer -->
-<footer class="footer">
-  <div class="wrap">
-    <p class="footer__claim" data-reveal-heading>The <b>operating system</b><br>for nature.</p>
+<!-- 21 Footer -->
+<footer class="x-footer">
+  <div class="x-wrap">
     <div class="footer__cols">
-      <div class="footer__brand">
-        <span class="logo logo--lg">
-          <img class="logo__u" src="assets/footer-logo-union.svg" alt="">
-          <img class="logo__n" src="assets/footer-logo-n.svg" alt="">
-          <span class="logo__dot"></span>
-        </span>
+      <div class="x-footer__brand">
+        <p class="x-footer__addr">PO Box 9639, Miral HQ<br>Yas Island, Abu Dhabi, UAE</p>
         <p>Nature-tech company combining AI and ecological science to assess, restore and manage critical ecosystems at scale.</p>
-        <div class="footer__social">
-          <a href="#" aria-label="LinkedIn"><img src="assets/ic-linkedin.svg" alt=""></a>
-          <a href="#" aria-label="X"><img src="assets/ic-x.svg" alt=""></a>
-          <a href="#" aria-label="Instagram"><img src="assets/ic-instagram.svg" alt=""></a>
-        </div>
       </div>
-      <div><h3>Explore</h3><ul><li><a href="#platform">NabatOS</a></li><li><a href="#services">Services</a></li><li><a href="#cases">Case studies</a></li><li><a href="#insights">Insights</a></li><li><a href="#team">Team</a></li><li><a href="#contact">Get In touch</a></li></ul></div>
-      <div><h3>Contact</h3><ul><li><b>contact@nabat.ai</b></li><li>PO Box: 9639-Miral HQ<br>Yas Island, Abu Dhabi, UAE</li></ul></div>
+      <div><h3>Explore</h3><ul><li><a href="#platform">NabatOS</a></li><li><a href="#services">Services</a></li><li><a href="#cases">Case studies</a></li><li><a href="#insights">Insights</a></li><li><a href="#team">Team</a></li><li><a href="#contact">Get in touch</a></li></ul></div>
+      <div><h3>Contact</h3><ul><li><a href="mailto:contact@nabat.ai">contact@nabat.ai</a></li></ul></div>
       <div><h3>Legal</h3><ul><li><a href="#">Privacy policy</a></li><li><a href="#">Cookie policy</a></li><li><a href="#">Terms &amp; conditions</a></li><li><a href="#">Cookie settings</a></li></ul></div>
     </div>
-    <div class="footer__bottom"><span>© 2026 NABAT AI. All rights reserved.</span><span>Abu Dhabi, UAE</span></div>
+    <div class="x-footer__bottom"><span>© 2026 Nabat AI. All rights reserved.</span><span><a href="#">LinkedIn</a> × <a href="#">Instagram</a></span></div>
   </div>
 </footer>
 
@@ -508,5 +531,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
 <script src="main.js?v=e13"></script>
 <script src="fx.js?v=e13"></script>
+<script type="module" src="hero-globe.js?v=g1"></script>
+<script src="light.js?v=l4"></script>
 </body>
 </html>
