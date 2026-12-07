@@ -525,7 +525,7 @@ function init() {
     inView = e.isIntersecting;
     const h = globe.renderer.handler;
     if (inView) { last = performance.now(); h.start && h.start(); } else h.stop && h.stop();
-  }, { threshold: 0 }).observe(root);
+  }, { threshold: 0, rootMargin: '400% 0px 400% 0px' }).observe(root);   // render (and stream tiles) well before it scrolls in
 
   /* ---------- intro ---------- */
   const mods = [...root.querySelectorAll('.hg-boot__mods b')];

@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="ic_drone">
+<g id="arms">
+<path id="Vector" d="M6 6L18 18M18 6L6 18" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="#63D487"/>
+</g>
+<rect id="body" x="9" y="9" width="6" height="6" rx="1.8" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="#63D487"/>
+<circle id="prop-tl" cx="5.3" cy="5.3" r="2.3" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="#63D487"/>
+<circle id="prop-tr" cx="18.7" cy="5.3" r="2.3" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="#63D487"/>
+<circle id="prop-bl" cx="5.3" cy="18.7" r="2.3" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="#63D487"/>
+<circle id="prop-br" cx="18.7" cy="18.7" r="2.3" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" stroke="#63D487"/>
+</g>
+</svg>

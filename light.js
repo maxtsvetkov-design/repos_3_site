@@ -10,7 +10,8 @@
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const G = window.gsap, ST = window.ScrollTrigger;
   const D2R = Math.PI / 180;
-  const PRIMARY = [36, 108, 95], MINT = [99, 212, 135];
+  const BRAND = document.body.classList.contains('br');   // new-brand skin: dark ground, lime linework
+  const PRIMARY = BRAND ? [99, 212, 135] : [36, 108, 95], MINT = [99, 212, 135];
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
   const inView = (el, cb) => new IntersectionObserver(([e]) => cb(e.isIntersecting), { rootMargin: '120px 0px' }).observe(el);
   const dprOf = () => Math.min(2, devicePixelRatio || 1);
@@ -22,7 +23,6 @@
     const words = $$('.x-hero .hero__title .sw > span');
     G.timeline({ defaults: { ease: 'expo.out' } })
       .fromTo(words, { yPercent: 110 }, { yPercent: 0, duration: 1.5, stagger: .07, ease: 'power4.out', overwrite: true }, 0)
-      .fromTo('.x-hero .x-eyebrow', { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 1.1 }, .2)
       .fromTo('.x-hero .hero__sub', { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.1, overwrite: true }, .6)
       .fromTo('.x-hero__cta > *', { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.1, stagger: .08 }, .7)
       .fromTo('.x-hero__side, .x-hero__scroll', { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.4 }, 1)
@@ -63,7 +63,7 @@
     document.documentElement.classList.add('has-cursor');
     const label = $('.x-cursor__label', cur);
     const xTo = G.quickTo(cur, 'x', { duration: .35, ease: 'power3' }), yTo = G.quickTo(cur, 'y', { duration: .35, ease: 'power3' });
-    const DARK = '.x-orbit, .story, .tech, .x-svc, .x-video, .x-contact, .x-footer, .x-eco, .case__img';
+    const DARK = '.x-orbit, .story, .tech, .x-svc, .x-video, .x-contact, .x-footer, .x-eco, .case__img' + (BRAND ? ', .x-hero, .x-collage, .x-mission, .x-alma, .x-solutions' : '');
     addEventListener('pointermove', (e) => {
       xTo(e.clientX); yTo(e.clientY);
       const t = e.target instanceof Element ? e.target : null; if (!t) return;
@@ -148,7 +148,7 @@
 
   /* ---------------- collage: depth parallax + pointer drift ---------------- */
   (() => {
-    const sec = $('.x-collage'); if (!sec) return;
+    const sec = $('.x-collage'); if (!sec || BRAND) return;   // brand page: radial scatter lives in brand.js
     const tiles = $$('.x-tile', sec);
     const mm = G.matchMedia();
     mm.add('(min-width: 861px)', () => {
@@ -175,14 +175,46 @@
     const frame = $('.x-orbit__frame', sec), pin = $('.x-orbit__pin', sec), cap = $('.x-orbit__cap', sec);
     if (reduce) { frame.style.setProperty('--orb', '75%'); return; }
     G.set(cap, { autoAlpha: 0, y: 20 });
-    const tl = G.timeline({ scrollTrigger: { trigger: sec, start: 'top top', end: '+=110%', pin, scrub: .8, anticipatePin: 1 } });
-    tl.fromTo(frame, { '--orb': '18%' }, { '--orb': '75%', ease: 'power2.inOut', duration: 1 }, 0)
-      .fromTo(frame, { scale: .92 }, { scale: 1, ease: 'power2.out', duration: 1 }, 0)
-      .to(cap, { autoAlpha: 1, y: 0, duration: .3, ease: 'power2.out' }, .7)
-      .to({}, { duration: .25 });
-    // the circle already breathes in as the section arrives
-    G.fromTo(frame, { '--orb': '6%' }, { '--orb': '18%', ease: 'none', immediateRender: false, scrollTrigger: { trigger: sec, start: 'top bottom', end: 'top top', scrub: .8 } });
-    frame.style.setProperty('--orb', '6%');
+    const tl = G.timeline({
+      scrollTrigger: {
+        trigger: sec,
+        start: 'top top',
+        end: BRAND ? '+=260%' : '+=110%',
+        pin,
+        scrub: BRAND ? .6 : .8,
+        anticipatePin: 1,
+        onLeave: () => G.set(frame, { '--orb': '100%', scale: 1 }),
+        onLeaveBack: () => G.set(frame, { '--orb': '12%', scale: .94 })
+      }
+    });
+    tl.fromTo(frame, { '--orb': '12%' }, { '--orb': '100%', ease: 'expo.out', duration: .72 }, 0)
+      .fromTo(frame, { scale: .94 }, { scale: 1, ease: 'expo.out', duration: .72 }, 0)
+      .to(cap, { autoAlpha: 1, y: 0, duration: .22, ease: 'power2.out' }, .34)
+      .to(cap, { autoAlpha: 0, y: -12, duration: .18, ease: 'power2.in' }, .76);
+    const ui = BRAND && $('.xui', frame), hg = $('.hg-frame', frame);
+    if (ui) {
+      // Split the frame in one composition: coded interface left, live map right.
+      const side = $('.xui-side', ui), top = $('.xui-top', ui), panel = $('.xui-panel', ui);
+      G.set(ui, { autoAlpha: 0 });
+      tl.to(ui, { autoAlpha: 1, duration: .12, ease: 'none' }, .58)
+        .fromTo(side, { xPercent: -100 }, { xPercent: 0, ease: 'expo.out', duration: .38 }, .58)
+        .fromTo(top, { yPercent: -100 }, { yPercent: 0, ease: 'expo.out', duration: .38 }, .62)
+        .fromTo(panel, { x: -24, autoAlpha: 0 }, { x: 0, autoAlpha: 1, ease: 'expo.out', duration: .42 }, .66)
+        .fromTo(ui.querySelectorAll('.xui-row'), { x: -12, autoAlpha: 0 }, { x: 0, autoAlpha: 1, stagger: .025, ease: 'power3.out', duration: .32 }, .78)
+        .to($('.hg-tabs', frame), { autoAlpha: 0, y: 10, duration: .22 }, .62)
+        .to(frame, { borderRadius: 0, ease: 'power2.out', duration: .5 }, .58);
+      // limited functionality: view switch, row select
+      ui.querySelectorAll('.xui-seg button').forEach(bt => bt.addEventListener('click', () => {
+        ui.querySelectorAll('.xui-seg button').forEach(o => o.classList.toggle('is-on', o === bt));
+        const v = bt.dataset.v; ui.dataset.v = v;
+        G.to(hg, { x: 0, duration: .35, ease: 'expo.out' });
+      }));
+      ui.querySelectorAll('.xui-row').forEach(r => r.addEventListener('click', () => ui.querySelectorAll('.xui-row').forEach(o => o.classList.toggle('is-on', o === r))));
+    }
+    // Reserve the final part of the pin for the expanded interface; it must remain
+    // in place when scrolling onward to the next section.
+    tl.to({}, { duration: 3.6 });
+    frame.style.setProperty('--orb', '12%');
   })();
 
   /* ---------------- mission: dash field leaning toward the pointer ---------------- */

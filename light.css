@@ -288,8 +288,8 @@ html:not(.js-ready) .x-loader { transition: none; }
 .x-svc--d .x-svc__c { top: clamp(24px, 2.6vw, 36px); bottom: auto; }
 .x-svc--d h3 { color: var(--x-paper); }
 .x-svc--d p { color: rgba(244,244,239,.85); }
-.x-svc__ic { position: absolute; right: 28px; bottom: 28px; width: 44px; height: 44px; filter: brightness(0) invert(1); opacity: .35; transition: transform 1s var(--x-ease), opacity .5s; }
-.x-svc--d:hover .x-svc__ic { transform: rotate(-12deg) scale(1.1); opacity: .7; }
+.x-svc__ic { position: absolute; right: 28px; bottom: 28px; width: 44px; height: 44px; filter: brightness(0) invert(1); opacity: .35; transition: transform .35s var(--x-ease), opacity .35s; }
+.x-svc--d:hover .x-svc__ic { transform: translateY(-2px); opacity: .7; }
 
 /* =========================== 13 Solutions (shared cards) =========================== */
 .lt .x-solutions.solutions { padding: clamp(100px, 10vw, 150px) 0; background: transparent; }
@@ -498,6 +498,7 @@ html:not(.js-ready) .x-loader { transition: none; }
   .x-loader { display: none; }
   .x-orbit__frame { clip-path: none; }
   .x-hero__scroll i::after, .x-hint i { animation: none; }
+  .x-svc--d:hover .x-svc__ic { transform: none; transition: none; }
 }
 
 .x-collage__sub { margin: 20px auto 0; max-width: 520px; text-align: center; font: 400 clamp(15px, 1.2vw, 18px)/1.55 var(--x-sans); color: var(--x-g1); }
@@ -519,16 +520,16 @@ html:not(.js-ready) .x-loader { transition: none; }
 .lt .hg-tabs button { z-index: 1; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 138px; padding: 14px 20px 20px 18px;
   font: 700 17px/1 var(--x-sans); letter-spacing: -.01em; color: rgba(236,255,244,.62); transition: color .45s var(--x-ease); }
 .lt .hg-tabs button::before { content: ""; position: absolute; top: 16px; right: 16px; width: 9px; height: 9px; box-shadow: inset 0 0 0 1.5px currentColor; opacity: .55;
-  transition: transform .7s var(--x-ease), background .4s, opacity .4s, border-radius .7s var(--x-ease); }
+  transition: transform .35s var(--x-ease), background .35s, opacity .35s, border-radius .35s var(--x-ease); }
 .lt .hg-tabs__n { font: 600 11px/1 var(--x-sans); letter-spacing: .16em; color: rgba(236,255,244,.4); transition: color .45s; }
 .lt .hg-tabs button i { left: 18px; right: 20px; bottom: 9px; height: 2px; background: rgba(236,255,244,.12); border-radius: 2px; }
 .lt .hg-tabs button i b { background: rgba(236,255,244,.9); }
 .lt .hg-tabs button:hover { color: #fff; }
-.lt .hg-tabs button:hover::before { transform: rotate(45deg); opacity: 1; }
+.lt .hg-tabs button:hover::before { transform: scale(1.08); opacity: 1; }
 .lt .hg-tabs button:hover .hg-tabs__n { color: var(--c); }
 .lt .hg-tabs button.is-on { color: #091612; }
 .lt .hg-tabs button.is-on .hg-tabs__n { color: rgba(9,22,18,.6); }
-.lt .hg-tabs button.is-on::before { background: #091612; box-shadow: none; opacity: 1; transform: rotate(45deg) scale(1.15); border-radius: 0 4px 0 4px; }
+.lt .hg-tabs button.is-on::before { background: #091612; box-shadow: none; opacity: 1; transform: scale(1.08); border-radius: 0 4px 0 4px; }
 .lt .hg-tabs button.is-on i { background: rgba(9,22,18,.16); }
 .lt .hg-tabs button.is-on i b { background: #091612; }
 @media (max-width: 860px) {
@@ -537,4 +538,7 @@ html:not(.js-ready) .x-loader { transition: none; }
   .lt .hg-tabs button { min-width: 0; padding: 12px 4px 16px; font-size: 12px; align-items: center; gap: 0; }
   .lt .hg-tabs button::before { display: none; }
   .lt .hg-tabs button i { left: 8px; right: 8px; bottom: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lt .hg-tabs button:hover::before, .lt .hg-tabs button.is-on::before { transform: none; transition: none; }
 }

@@ -241,7 +241,7 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const cv = sec.querySelector('canvas'), txt = sec.querySelector('[data-story-text]');
   // one block per sentence, stacked in the same spot: each resolves word by word, then dissolves before the next
-  txt.innerHTML = txt.textContent.trim().split(/(?<=\.)\s+|(?<=,)\s+(?=guides |and verifies )/).map((s) => `<span class="story__s">${s.split(/\s+/).map((w) => `<span class="sw">${w}</span>`).join(' ')}</span>`).join('');
+  txt.innerHTML = txt.textContent.trim().split(/(?<=\.)\s+|(?<=,)\s+(?=guides |and verifies |and scalable action into)/).map((s) => `<span class="story__s">${s.split(/\s+/).map((w) => `<span class="sw">${w}</span>`).join(' ')}</span>`).join('');
   const words = [...txt.querySelectorAll('.sw')], sentences = [...txt.querySelectorAll('.story__s')].map((el) => [...el.querySelectorAll('.sw')]);
 
   const N = +cv.dataset.count, base = cv.dataset.frames, ctx = cv.getContext('2d');
@@ -812,10 +812,10 @@ void main(){ float r = length(gl_PointCoord*2. - 1.); float k = min(1., vA*(1. -
   const tl = matchMedia('(prefers-reduced-motion: reduce)').matches ? gsap.timeline({ paused: true }) : gsap.timeline({ scrollTrigger: { trigger: sec, start: 'top 85%', once: true } });
   tl.fromTo(sec.querySelector('.pill'), { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: .8, ease: 'expo.out' })
     .fromTo('.models__title', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 1.2, ease: 'expo.inOut' }, .1)
-    .fromTo('.models__spark', { scale: 0, rotate: -180 }, { scale: 1, rotate: 0, duration: 1, ease: 'back.out(2)' }, .8)
+    .fromTo('.models__spark', { autoAlpha: 0, y: 3 }, { autoAlpha: 1, y: 0, duration: .35, ease: 'power2.out' }, .8)
     .fromTo(chips, { autoAlpha: 0, y: 8, scale: .98 },
       { autoAlpha: 1, y: 0, scale: 1, duration: 1, ease: 'power3.out', stagger: { each: .03, from: 'start' }, clearProps: 'transform' }, .5)
-    .fromTo(sec.querySelectorAll('.mchip img'), { scale: 0, rotate: -90 }, { scale: 1, rotate: 0, duration: .6, ease: 'back.out(2.4)', stagger: .045 }, .7)
+    .fromTo(sec.querySelectorAll('.mchip img'), { autoAlpha: 0, y: 2 }, { autoAlpha: 1, y: 0, duration: .3, ease: 'power2.out', stagger: .045 }, .7)
     .fromTo('.models__strip', { clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0% 0 0 0)', duration: 1.4, ease: 'power3.inOut' }, .6);
   /* Horizontal gallery: native scroll underneath (touch keeps its momentum + snap), with drag-and-fling,
      horizontal wheel, keyboard, prev/next, a live counter and a progress line on top. Vertical wheel always scrolls the page. */
@@ -833,17 +833,26 @@ void main(){ float r = length(gl_PointCoord*2. - 1.); float k = min(1., vA*(1. -
     O[0] = 0;
   };
   const offs = () => O, max = () => M;
+  // hover lens: the current screen zooms toward the pointer (springy scale, origin trails the cursor)
+  const IMG = shots.map((f) => f.querySelector('img')), E = shots.map(() => 0);
+  const Z = shots.map(() => ({ z: 0, tz: 0, x: .5, y: .5, tx: .5, ty: .5 })), ZOOM = 1.25;
+  const imgT = (k) => {
+    const s = Z[k], q = s.z * s.z * (3 - 2 * s.z), m = 1 + q * ZOOM, b = 1 + E[k] * .05;
+    IMG[k].style.transform = q > .001
+      ? `translate(${(s.x * (1 - m) * 100).toFixed(3)}%, ${(s.y * (1 - m) * 100).toFixed(3)}%) scale(${(b * m).toFixed(4)})`
+      : `scale(${b.toFixed(4)})`;
+  };
   // each screen is open at the reading anchor and folds toward its top-left corner further right; the first peek folds less
   const shape = () => {
     const x = strip.scrollLeft;
     shots.forEach((f, k) => {
-      if (RM || small()) { f.style.clipPath = f.style.transform = f.style.opacity = ''; f.querySelector('img').style.transform = ''; return; }
+      if (RM || small()) { f.style.clipPath = f.style.transform = f.style.opacity = ''; IMG[k].style.transform = ''; return; }
       const d = Math.min(1, Math.max(0, Math.abs(SL[k] - x) - 8) / (SW * .8));
       const e = Math.pow(d * d * (3 - 2 * d), 1.6), R = 28 + e * 100;
       f.style.clipPath = `inset(0% ${(e * 26).toFixed(2)}% ${(e * 22).toFixed(2)}% 0% round 0 ${R.toFixed(1)}px 0 ${R.toFixed(1)}px)`;
       f.style.transform = `scale(${(1 - e * .06).toFixed(4)})`;
       f.style.opacity = (1 - e * .45).toFixed(3);
-      f.querySelector('img').style.transform = `scale(${(1 + e * .05).toFixed(4)})`;
+      E[k] = e; imgT(k);
     });
   };
   const nearest = (x) => { let i = 0; O.forEach((v, k) => { if (Math.abs(v - x) < Math.abs(O[i] - x)) i = k; }); return i; };
@@ -928,6 +937,33 @@ void main(){ float r = length(gl_PointCoord*2. - 1.); float k = min(1., vA*(1. -
     addEventListener('pointerup', () => gal.matches(':hover') && gsap.to(inner, { scale: 1, duration: .3, overwrite: 'auto' }));
   }
   strip.addEventListener('scroll', req, { passive: true });
+  if (!RM && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    let zRaf = 0, zOn = -1;
+    const tick = () => {
+      zRaf = 0; let busy = false;
+      Z.forEach((s, k) => {
+        const dz = s.tz - s.z, dx = s.tx - s.x, dy = s.ty - s.y;
+        if (Math.abs(dz) < .002 && Math.abs(dx) < .0005 && Math.abs(dy) < .0005) { if (s.z !== s.tz) { s.z = s.tz; imgT(k); } return; }
+        s.z += dz * (dz > 0 ? .11 : .16); s.x += dx * .14; s.y += dy * .14; busy = true; imgT(k);
+      });
+      if (busy) zRaf = requestAnimationFrame(tick);
+    };
+    const kick = () => zRaf || (zRaf = requestAnimationFrame(tick));
+    const release = () => { zOn = -1; Z.forEach((s) => (s.tz = 0)); shots.forEach((f) => f.classList.remove('is-zoom')); gal.classList.remove('is-zoom'); kick(); };
+    strip.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || small()) return;
+      const f = e.target.closest('.mshot'), k = shots.indexOf(f);
+      if (drag || target !== null || k < 0 || k !== cur) { if (zOn >= 0) release(); return; }
+      const r = f.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+      const s = Z[k]; s.tx = Math.min(1, Math.max(0, px)); s.ty = Math.min(1, Math.max(0, py));
+      f.style.setProperty('--mx', (px * 100).toFixed(2) + '%'); f.style.setProperty('--my', (py * 100).toFixed(2) + '%');
+      if (zOn !== k) { if (zOn >= 0) release(); zOn = k; if (s.z < .01) { s.x = s.tx; s.y = s.ty; } s.tz = 1; f.classList.add('is-zoom'); gal.classList.add('is-zoom'); }
+      kick();
+    });
+    strip.addEventListener('pointerleave', release);
+    strip.addEventListener('pointerdown', release);
+    strip.addEventListener('scroll', () => zOn >= 0 && target !== null && release(), { passive: true });
+  }
   let rz = 0;
   addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const c = Math.max(0, cur); measure(); cur = -1; strip.scrollLeft = O[c]; ui(); }, 150); });
   measure(); ui();
@@ -1307,6 +1343,7 @@ void main(){
     else if (e.key === 'Escape') { input.value = ''; sync(); reply.hidden = true; }
   });
   send.addEventListener('click', () => input.value.trim() && answer(-1, input.value.trim()));
+  stage.querySelector('.pal-ai__clear')?.addEventListener('click', (e) => { e.preventDefault(); input.value = ''; sync(); reply.hidden = true; input.focus(); });
   // opens by itself as the card scrolls into view, closes again when scrolled well away (replays)
   new IntersectionObserver(([e]) => {
     if (e.isIntersecting) pal.classList.add('open');
