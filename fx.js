@@ -595,7 +595,14 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
   const gl = cv.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true, depth: false, powerPreference: 'high-performance' });
   if (!gl) { cv.parentElement.classList.add('no-gl'); return; }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const N = 36864;
+  // data-scroll="seed" (brand hero): the canvas leaves the hero for a fixed full-screen layer; on scroll the planet's dots
+  // wrap the 3D propagule (seed3d.js) in a sparse floating veil, then dissolve cluster by cluster.
+  const SCROLL = cv.dataset.scroll === 'seed';
+  const colEl = document.querySelector('.x-collage'), orbEl = document.querySelector('.x-orbit');
+  const anchor = cv.parentElement, heroEl = cv.closest('section');
+  if (SCROLL) { document.body.appendChild(cv); cv.classList.add('is-fixed'); }
+  const N = Math.max(1024, Math.min(SCROLL && innerWidth < 760 ? 70000 : 1e7, +cv.dataset.n || 36864)), PS = Math.max(.42, Math.sqrt(36864 / N)), GAIN = +cv.dataset.gain || .62;
+  let MASK = null;
 
   /* ---------- point clouds ---------- */
   const prng = (s) => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -705,8 +712,24 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
       for (let i = 0; i < N; i++) { const q = r() * c; let k = 0; while (cum[k] < q) k++; const [x, y, z] = parts[k][1](); o.set([x * .86, y * .86 - .02, z * .86], i * 3); }
       return o;
     },
+    earth(r) {                                  // dotted Earth: dense continents, faint ocean shell, thin halo
+      if (!MASK) return SHAPES.planet(r);
+      const o = new Float32Array(N * 3), R = .8, land = (x, y, z) => { const u = Math.atan2(x, z) / (2 * Math.PI) + .5, v = Math.acos(y) / Math.PI; return MASK.g[Math.min(MASK.rows - 1, v * MASK.rows | 0) * MASK.cols + Math.min(MASK.cols - 1, u * MASK.cols | 0)] || 0; };
+      for (let i = 0; i < N; i++) {
+        const k = r(); let x, y, z, rr = R;
+        for (let n = 0; n < 60; n++) {
+          y = r() * 2 - 1; const a = r() * Math.PI * 2, s = Math.sqrt(1 - y * y); x = s * Math.sin(a); z = s * Math.cos(a);
+          const l = land(x, y, z);
+          if (k < .78 ? r() < l : k < .94 ? l < .5 : true) break;
+        }
+        if (k >= .94) { rr = R * (1.02 + r() * r() * .1); }
+        o.set([x * rr, y * rr, z * rr], i * 3);
+      }
+      return o;
+    },
   };
-  const ORDER = ['leaf', 'terrain', 'mangrove', 'drone', 'planet', 'geometry'], TILT = { leaf: .18, terrain: .62, mangrove: .22, drone: .42, planet: .3, geometry: .08 };
+  const ORDER = cv.dataset.forms ? cv.dataset.forms.split(',').filter((k) => SHAPES[k]) : ['leaf', 'terrain', 'mangrove', 'drone', 'planet', 'geometry'], TILT = { leaf: .18, terrain: .62, mangrove: .22, drone: .42, planet: .3, earth: .32, geometry: .08 };
+  if (!ORDER.length) ORDER.push('planet');
   const cache = {}; const shape = (k) => cache[k] || (cache[k] = SHAPES[k](prng(k.length * 7919 + 3)));
   const cloud = (() => { const r = prng(11), o = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const y = r() * 2 - 1, a = r() * Math.PI * 2, s = Math.sqrt(1 - y * y), d = 1.3 + r() * 1.5; o.set([s * Math.cos(a) * d, y * d * .7, s * Math.sin(a) * d * .6], i * 3); } return o; })();
 
@@ -714,34 +737,75 @@ window.__container = (W = document.documentElement.clientWidth) => Math.min(1280
   const VS = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aA; layout(location=1) in vec3 aB;
-uniform mat4 uP; uniform mat3 uR; uniform float uT, uMix, uDist, uPx, uMin, uAsp;
+uniform mat4 uP; uniform mat3 uR; uniform float uT, uMix, uDist, uPx, uMin, uAsp, uGain;
 uniform vec4 uBrush[6];
+uniform vec4 uEarth, uSeed; uniform vec2 uView; uniform float uS1, uS2, uFade, uSeedA;
 out float vA; out float vG;
 uint hsh(uint x){ x ^= x >> 16; x *= 0x7feb352dU; x ^= x >> 15; x *= 0x846ca68bU; x ^= x >> 16; return x; }
 float rnd(uint x){ return float(hsh(x) >> 8) / 16777216.0; }
 vec3 swirl(vec3 q, float t){ return .5 * vec3(sin(q.y*2.1+t)+sin(q.z*3.3-t*.6+q.x), sin(q.x*2.5-t*.9)+sin(q.z*2.7+t*.5+q.y), sin(q.x*3.1+t*.4)+sin(q.y*3.5-t)); }
+float ease(float s, float r){ float e = clamp(s*1.7 - r*.7, 0., 1.); return e*e*(3. - 2.*e); }
 void main(){
   uint id = uint(gl_VertexID);
-  float r1 = rnd(id*3u+17u), r2 = rnd(id*5u+29u), r3 = rnd(id*11u+71u), r4 = rnd(id*17u+113u);
+  float r1 = rnd(id*3u+17u), r2 = rnd(id*5u+29u), r3 = rnd(id*11u+71u), r4 = rnd(id*17u+113u), r5 = rnd(id*23u+7u);
+  vec3 rv = vec3(r2, r3, r4)*2. - 1.;
+
+  /* A · planet (morphs out of the intro cloud), projected inside the hero anchor box */
   float e = clamp(uMix*1.6 - r1*.6, 0., 1.); e = e*e*e*(e*(e*6.-15.)+10.);
   float fly = sin(3.14159265*e);
-  vec3 rv = vec3(r2, r3, r4)*2. - 1.;
   float thrown = (1. - exp(-uMix*9.)) * (1. - e);
   vec3 p = mix(aA, aB, e) + rv*fly*.17 + normalize(aA*1.2 + rv*.6 + 1e-4)*thrown*.45*(.1 + .9*r2*r2) + swirl(aA*1.7 + rv*.3, uT*1.2)*thrown*.1;
   p = uR * p;
   float shade = clamp(.6 + .45*p.z, .3, 1.);
   p += swirl(p*2. + r2*3., uT*.2) * .004;
   vec4 c = uP * vec4(p.xy, p.z - uDist, 1.);
-  vec2 s = c.xy / c.w, asp = vec2(uAsp, 1.), push = vec2(0.);
-  for (int i = 0; i < 6; i++) { vec2 d = (s - uBrush[i].xy)*asp; vec2 v = uBrush[i].zw; push += (v + vec2(-v.y, v.x)*(r2 - .5)*1.3) * exp(-dot(d, d)*20.) * (.45 + 1.1*r1); }
-  c.xy += push/asp*c.w;
-  float g = pow(max(0., sin(uT*(.6 + r3*2.2) + r4*6.2832)), 60.);
-  float sz = uPx*(.75 + .5*r3)/c.w*(1. + 1.5*g);
-  vec2 ndc = c.xy/c.w;
-  vA = .62 * shade * min(1., sz/uMin) * (1. - .25*fly) * smoothstep(1., .82, max(abs(ndc.x), abs(ndc.y))) * (1. + .6*g);
-  vG = g;
+  vec2 lE = c.xy / c.w;
+  vec2 pos = uEarth.xy + lE*uEarth.zw;
+  float sz = uPx*(.75 + .5*r3)/c.w;
+  float al = uGain * shade * (1. - .25*fly) * smoothstep(1., .82, max(abs(lE.x), abs(lE.y)));
+
+  float spark = 0.;
+
+  /* B · floating veil: a sparse share of the planet drifts around the propagule, slowly rising and orbiting
+     at individual speeds inside its spindle silhouette; the rest dissolves on the way */
+  if (uS1 > 0.) {
+    float dir = r4 < .5 ? 1. : -1.;
+    float h = fract(r3 + uT*(.006 + .014*r1))*2. - 1.;
+    float th = r2*6.2832 + uT*(.05 + .16*r1)*dir;
+    float rr = sqrt(max(0., 1. - pow(abs(h), 4.))) * (.35 + .65*sqrt(r1)) * (1. + .07*sin(uT*.5 + r5*6.2832));
+    vec3 q = vec3(sin(th)*rr, h, cos(th)*rr);
+    vec2 o = vec2(q.x*uSeed.z, q.y*uSeed.w) + swirl(vec3(q.xy*1.5, r5*4.), uT*.35).xy*9.;
+    float cs = cos(uSeedA), sn = sin(uSeedA);
+    o = vec2(cs*o.x - sn*o.y, sn*o.x + cs*o.y);
+    float fz = q.z*.5 + .5, ends = sin(3.14159265*(h*.5 + .5));
+    float e1 = ease(uS1, r1), f1 = sin(3.14159265*e1);
+    pos = mix(pos, uSeed.xy + o/uView*2., e1) + (rv.xy*.12 + swirl(vec3(pos*2., r5*4.), uT*.5).xy*.05)*f1;
+    sz = mix(sz, uMin*(1. + .9*fz)*(.7 + .6*r3), e1);
+    float keep = r5 < .3 ? 1. : 0.;
+    al = mix(al, keep*.5*(.3 + .7*fz)*ends, e1);
+    spark = max(spark, (1. - keep)*f1*f1);
+  }
+
+  /* C · dissolve: dots go out cluster by cluster on a coarse grid, the wave rising bottom-up,
+     each one flickering once before it disappears */
+  if (uS2 > 0.) {
+    uvec2 cl = uvec2(floor((pos*.5 + .5)*uView/28. + 512.));
+    float k = rnd(cl.x*73856093u ^ cl.y*19349663u)*.6 + (pos.y*.5 + .5)*.3 + r1*.1;
+    float d = smoothstep(k, k + .06, uS2*1.08);
+    spark = max(spark, sin(3.14159265*d));
+    pos.y += d*.03;
+    al *= 1. - d;
+  }
+
+  vec2 asp = vec2(uAsp, 1.), push = vec2(0.);
+  for (int i = 0; i < 6; i++) { vec2 d = (pos - uBrush[i].xy)*asp; vec2 v = uBrush[i].zw; push += (v + vec2(-v.y, v.x)*(r2 - .5)*1.3) * exp(-dot(d, d)*20.) * (.45 + 1.1*r1); }
+  pos += push/asp;
+  float g = pow(max(0., sin(uT*(.6 + r3*2.2) + r4*6.2832)), 60.) * (1. - .7*uS1);
+  sz *= 1. + 1.5*g + .9*spark;
+  vA = al * min(1., sz/uMin) * (1. + .6*g + 1.2*spark) * uFade;
+  vG = max(g, spark*.7);
   gl_PointSize = max(sz, uMin);
-  gl_Position = c;
+  gl_Position = vec4(pos, 0., 1.);
 }`;
   const FS = `#version 300 es
 precision highp float;
@@ -757,13 +821,14 @@ void main(){ float r = length(gl_PointCoord*2. - 1.); float k = min(1., vA*(1. -
   const upload = (b, d) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); };
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const hex = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+  const INK = hex(cv.dataset.ink || '#246c5f'), GLOW = hex(cv.dataset.glow || '#63d487');
 
   /* ---------- state ---------- */
   const st = { t0: performance.now() / 1000, last: 0, mixT0: 0, dur: 2.4, cur: cloud, idx: -1, yaw: .4, tilt: .3, tiltT: .3, px: 0, py: 0, ptr: { x: 0, y: 0, in: false }, brush: Array.from({ length: 6 }, () => [9, 9, 0, 0]), bi: 0, raf: 0, vis: true, next: 0, W: 1, H: 1, dpr: 1 };
   const now = () => performance.now() / 1000 - st.t0;
   upload(bufA, cloud); upload(bufB, cloud);
-  function morph(k) { const to = shape(k); upload(bufA, st.cur); upload(bufB, to); st.cur = to; st.mixT0 = now(); st.tiltT = TILT[k]; }
-  function next() { if (now() - st.mixT0 < st.dur && st.idx >= 0) return; st.idx = (st.idx + 1) % ORDER.length; morph(ORDER[st.idx]); st.next = now() + st.dur + 3.2; }
+  function morph(k) { const to = k === '__cloud' ? cloud : shape(k); upload(bufA, st.cur); upload(bufB, to); st.cur = to; st.mixT0 = now(); if (TILT[k] != null) st.tiltT = TILT[k]; }
+  function next() { if (now() - st.mixT0 < st.dur && st.idx >= 0) return; if (ORDER.length === 1 && st.idx >= 0) { st.next = Infinity; return; } st.idx = (st.idx + 1) % ORDER.length; morph(ORDER[st.idx]); st.next = now() + st.dur + 3.2; }
 
   function size() { st.dpr = Math.min(devicePixelRatio || 1, 2); const r = cv.getBoundingClientRect(); st.W = Math.max(1, Math.round(r.width * st.dpr)); st.H = Math.max(1, Math.round(r.height * st.dpr)); cv.width = st.W; cv.height = st.H; }
   new ResizeObserver(size).observe(cv); size();
@@ -772,13 +837,33 @@ void main(){ float r = length(gl_PointCoord*2. - 1.); float k = min(1., vA*(1. -
     if (inside && st.ptr.in) { let vx = (x - st.ptr.x) * 2.2, vy = (y - st.ptr.y) * 2.2; const m = Math.hypot(vx, vy); if (m > .25) { vx *= .25 / m; vy *= .25 / m; } if (m > .002) { st.brush[st.bi] = [x, y, vx, vy]; st.bi = (st.bi + 1) % 6; } }
     Object.assign(st.ptr, { x, y, in: inside });
   }, { passive: true });
-  cv.addEventListener('click', () => { st.next = 0; next(); });
+  (SCROLL ? heroEl : cv).addEventListener('click', (ev) => {
+    if (SCROLL && (ev.target.closest('a, button') || st.s1 > .05)) return;
+    if (ORDER.length > 1) { st.next = 0; next(); return; }
+    if (now() - st.mixT0 < st.dur) return;   // single form: burst into dust, then regather
+    const home = st.cur; morph('__cloud'); st.dur = 1.1; setTimeout(() => { st.dur = 2.4; upload(bufA, st.cur); upload(bufB, home); st.cur = home; st.mixT0 = now(); }, 700);
+  });
 
   const FOV = Math.tan(15 * Math.PI / 180);
   function frame() {
     const t = now(), dt = Math.min(.05, t - (st.last || t)); st.last = t;
     if (!reduce && st.idx >= 0 && t > st.next) next();
-    const asp = st.W / st.H, dist = 3.45;
+    const asp = st.W / st.H, dist = 3.45, vw = innerWidth, vh = innerHeight;
+    let pAsp = asp, eb = [0, 0, 1, 1], pxH = st.H, sd = [0, 0, 1, 1], sa = 0;
+    st.s1 = 0; let s2 = 0, fade = 1;
+    if (SCROLL) {
+      const y = scrollY, sm = (a, b, v) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+      const top = (el) => el ? (el.parentElement.classList.contains('pin-spacer') ? el.parentElement : el).getBoundingClientRect().top + y : 1e9;
+      const c0 = top(colEl), o0 = top(orbEl);
+      st.s1 = sm(vh * .04, vh * .5, y); s2 = sm(c0 - vh * .1, c0 + vh * .9, y); fade = 1 - sm(o0 - vh * .7, o0 - vh * .15, y);
+      const r = anchor.getBoundingClientRect();
+      pAsp = 1; pxH = r.height * st.dpr;
+      eb = [(r.left + r.width / 2) / vw * 2 - 1, 1 - (r.top + r.height / 2) / vh * 2, r.width / vw, r.height / vh];
+      const S = window.__nabatSeed, ax = S ? S.ax : vw / 2, ay = S ? S.ay : vh * .78, bx = S ? S.bx : vw / 2, by = S ? S.by : vh * .22;
+      const len = Math.hypot(bx - ax, by - ay) || 1, k = 1 - Math.exp(-dt * 8), T = [(ax + bx) / vw - 1, 1 - (ay + by) / vh, Math.max(len * .2, 84), len * .62, Math.atan2(-(bx - ax), ay - by)];
+      st.seed = st.seed ? st.seed.map((v, i) => v + (T[i] - v) * k) : T;
+      sd = st.seed.slice(0, 4); sa = st.seed[4];
+    }
     st.yaw += dt * (reduce ? .08 : .32);
     st.tilt += (st.tiltT - st.tilt) * (1 - Math.exp(-dt * 2));
     const tx = st.ptr.in ? st.ptr.x : 0, ty = st.ptr.in ? st.ptr.y : 0;
@@ -788,19 +873,29 @@ void main(){ float r = length(gl_PointCoord*2. - 1.); float k = min(1., vA*(1. -
     // R = Rx(pt) * Ry(yw), column-major
     const R = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
     const f = 1 / FOV, nr = .05, fr = 50;
-    const P = [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (fr + nr) / (nr - fr), -1, 0, 0, 2 * fr * nr / (nr - fr), 0];
+    const P = [f / pAsp, 0, 0, 0, 0, f, 0, 0, 0, 0, (fr + nr) / (nr - fr), -1, 0, 0, 2 * fr * nr / (nr - fr), 0];
     gl.viewport(0, 0, st.W, st.H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniformMatrix4fv(U.uP, false, P); gl.uniformMatrix3fv(U.uR, false, R);
     gl.uniform1f(U.uT, reduce ? t * .3 : t); gl.uniform1f(U.uMix, Math.min(1, (t - st.mixT0) / st.dur)); gl.uniform1f(U.uDist, dist);
-    gl.uniform1f(U.uPx, .0062 * st.H / (2 * FOV)); gl.uniform1f(U.uMin, st.dpr); gl.uniform1f(U.uAsp, asp);
-    gl.uniform4fv(U.uBrush, st.brush.flat()); gl.uniform3fv(U.uInk, hex('#246c5f')); gl.uniform3fv(U.uGlow, hex('#63d487'));
-    gl.drawArrays(gl.POINTS, 0, N);
+    gl.uniform1f(U.uGain, GAIN); gl.uniform1f(U.uPx, .0062 * PS * pxH / (2 * FOV)); gl.uniform1f(U.uMin, st.dpr); gl.uniform1f(U.uAsp, asp);
+    gl.uniform4fv(U.uEarth, eb); gl.uniform4fv(U.uSeed, sd); gl.uniform1f(U.uSeedA, sa); gl.uniform2f(U.uView, vw, vh);
+    gl.uniform1f(U.uS1, st.s1); gl.uniform1f(U.uS2, s2); gl.uniform1f(U.uFade, fade);
+    gl.uniform4fv(U.uBrush, st.brush.flat()); gl.uniform3fv(U.uInk, INK); gl.uniform3fv(U.uGlow, GLOW);
+    const live = fade > 0 && s2 < 1;
+    if (live) gl.drawArrays(gl.POINTS, 0, N);
+    return live;
   }
-  function loop() { st.raf = 0; if (!st.vis || document.hidden) return; frame(); st.raf = requestAnimationFrame(loop); }
+  function loop() { st.raf = 0; if (!st.vis || document.hidden) return; if (frame() === false) return; st.raf = requestAnimationFrame(loop); }
   const wake = () => { if (!st.raf && st.vis && !document.hidden) st.raf = requestAnimationFrame(loop); };
   new IntersectionObserver(([e]) => { st.vis = e.isIntersecting; wake(); }).observe(cv);
   document.addEventListener('visibilitychange', wake);
-  setTimeout(next, reduce ? 0 : 450);   // cloud gathers into the first form
+  if (SCROLL) addEventListener('scroll', wake, { passive: true });
+  const maskP = cv.dataset.mask ? fetch(cv.dataset.mask).then((r) => r.json()).then((m) => {
+    const step = 22, cols = Math.ceil(m.w / step), rows = Math.ceil(m.h / step), g = new Float32Array(cols * rows);
+    for (const [x, y, v] of m.land) g[Math.floor(y / step) * cols + Math.floor(x / step)] = v;
+    MASK = { g, cols, rows };
+  }).catch(() => {}) : Promise.resolve();
+  maskP.then(() => setTimeout(next, reduce ? 0 : 450));   // cloud gathers into the first form
   wake();
 })();
 

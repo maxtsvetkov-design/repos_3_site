@@ -263,7 +263,7 @@
     const wave = (x) => chars.forEach((c, i) => { const d = (x - C[i]) / SPREAD; c.style.fontWeight = Math.round(MIN + (MAX - MIN) * Math.exp(-d * d)); });
     const move = (e) => {
       const r = b.getBoundingClientRect(), x = e.clientX - r.left;
-      b.style.setProperty('--gx', Math.floor(x / 8) * 8 + 'px');
+      b.style.setProperty('--mx', x.toFixed(1) + 'px');
       if (!RM) wave(e.clientX);
     };
     b.addEventListener('pointerenter', (e) => {

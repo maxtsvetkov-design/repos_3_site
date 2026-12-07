@@ -34,6 +34,9 @@ if (document.body.classList.contains('br')) {
   const key = new THREE.DirectionalLight(0xfff1dc, 2.6); key.position.set(-2.5, 3, 3); scene.add(key);
   const rim = new THREE.DirectionalLight(0x63d487, 3.2); rim.position.set(3, 1.2, -2.5); scene.add(rim);
   const fill = new THREE.DirectionalLight(0x9fc7ff, .6); fill.position.set(2, -2, 2); scene.add(fill);
+  const counter = new THREE.DirectionalLight(0xb9ffd1, 1); scene.add(counter);
+  const keyWarm = new THREE.Color(0xffd5a4), keyDay = new THREE.Color(0xf1ffdc), keyCool = new THREE.Color(0xb9dcff);
+  const rimGreen = new THREE.Color(0x63d487), rimCool = new THREE.Color(0x73c7d7);
 
   const horizon = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e3);   // keeps y >= -constant visible
   const clip = [horizon];
@@ -71,6 +74,11 @@ if (document.body.classList.contains('br')) {
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(${rand() < .5 ? '30,18,8' : '150,110,60'},${rand() * .25})`; g.fillRect(rand() * w, rand() * h, 1 + rand() * 3, 1 + rand() * 3); }
   });
+  const dew = [
+    [-.42, .24, .020], [.22, .29, .013], [.48, .39, .018],
+    [-.2, .43, .012], [.08, .53, .023], [-.5, .57, .014],
+    [.4, .65, .015], [-.22, .72, .019], [.16, .8, .011]
+  ];
   const leafMap = tex(512, 1024, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#163d17'); gr.addColorStop(.5, '#2f6a26'); gr.addColorStop(1, '#163d17');
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -78,6 +86,15 @@ if (document.body.classList.contains('br')) {
     g.lineWidth = 2; g.strokeStyle = 'rgba(170,210,110,.25)';
     for (let y = h * .92; y > h * .05; y -= 46) for (const s of [-1, 1]) { g.beginPath(); g.moveTo(w / 2, y); g.quadraticCurveTo(w / 2 + s * w * .22, y - 30, w / 2 + s * w * .48, y - 90); g.stroke(); }
     for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(${rand() < .5 ? '10,30,10' : '90,140,60'},${rand() * .08})`; g.fillRect(rand() * w, rand() * h, 2, 2); }
+    // Soft, focused light beneath each droplet approximates a water caustic.
+    dew.forEach(([x, v, r]) => {
+      g.save(); g.translate((x * .5 + .5) * w, (1 - v) * h);
+      g.scale(r * w / .34, r * h);
+      const glow = g.createRadialGradient(.2, .2, 0, 0, 0, 1.4);
+      glow.addColorStop(0, 'rgba(217,255,190,.48)'); glow.addColorStop(.5, 'rgba(189,248,157,.18)'); glow.addColorStop(1, 'rgba(189,248,157,0)');
+      g.fillStyle = glow; g.beginPath(); g.arc(0, 0, 1.4, 0, Math.PI * 2); g.fill();
+      g.restore();
+    });
   });
   // height canvas → tangent-space normal map (Sobel)
   const normalFrom = (src, k = 2.5) => {
@@ -108,6 +125,7 @@ if (document.body.classList.contains('br')) {
   const mFruit = new THREE.MeshPhysicalMaterial({ map: fruitMap, roughness: .82, bumpMap: hypoBump, bumpScale: .8, transparent: true, clippingPlanes: clip });
   const mSepal = new THREE.MeshPhysicalMaterial({ color: 0x5f5a2a, roughness: .6, clearcoat: .2, side: THREE.DoubleSide, transparent: true, clippingPlanes: clip });
   const mLeaf = new THREE.MeshPhysicalMaterial({ map: leafMap, normalMap: leafNormal, normalScale: new THREE.Vector2(.8, .8), roughness: .32, clearcoat: .8, clearcoatRoughness: .2, sheen: .25, sheenColor: new THREE.Color(0x8fd16a), side: THREE.DoubleSide, clippingPlanes: clip });
+  const mDew = new THREE.MeshPhysicalMaterial({ color: 0xd9f4e3, roughness: .04, metalness: .05, clearcoat: 1, clearcoatRoughness: .03, transparent: true, opacity: .68, depthWrite: false, clippingPlanes: clip });
   const mStem = new THREE.MeshPhysicalMaterial({ color: 0x4a7a2a, roughness: .45, clearcoat: .4, clippingPlanes: clip });
   const mRoot = new THREE.MeshPhysicalMaterial({ color: 0xcdbb94, roughness: .75, sheen: .3, clippingPlanes: clip });
 
@@ -143,24 +161,19 @@ if (document.body.classList.contains('br')) {
     }
     g.computeVertexNormals(); return g;
   })();
-  const leafGeo = (len) => {
-    const g = new THREE.PlaneGeometry(1, 1, 10, 28), p = g.attributes.position;
+  const leafPoint = (len, x, v) => {
+    const w = len * .34 * Math.pow(Math.sin(Math.PI * Math.min(1, v * 1.02)), .75) * (1 - .25 * v);
+    return new THREE.Vector3(x * w, v * len, .18 * len * x * x - .22 * len * v * v);
+  };
+  const leafGeo = (len, across, along, offset = 0) => {
+    const g = new THREE.PlaneGeometry(1, 1, across, along), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
-      const u = p.getX(i) + .5, v = p.getY(i) + .5, x = (u - .5) * 2;
-      const w = len * .34 * Math.pow(Math.sin(Math.PI * Math.min(1, v * 1.02)), .75) * (1 - .25 * v);
-      p.setXYZ(i, x * w, v * len, .18 * len * x * x - .22 * len * v * v);   // cupped blade, arching back
+      const point = leafPoint(len, p.getX(i) * 2, p.getY(i) + .5);
+      p.setXYZ(i, point.x, point.y, point.z + offset);
     }
     g.computeVertexNormals(); g.userData.len = len; return g;
   };
-  const leafGeoLow = (mesh) => {
-    const len = mesh.geometry.userData.len, g = new THREE.PlaneGeometry(1, 1, 4, 8), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const u = p.getX(i) + .5, v = p.getY(i) + .5, x = (u - .5) * 2;
-      const w = len * .34 * Math.pow(Math.sin(Math.PI * Math.min(1, v * 1.02)), .75) * (1 - .25 * v);
-      p.setXYZ(i, x * w, v * len, .18 * len * x * x - .22 * len * v * v + .004);
-    }
-    return g;
-  };
+  const dropGeo = new THREE.SphereGeometry(1, 16, 12);
   const rootCurves = [...Array(7)].map((_, k) => {
     const a = k / 7 * Math.PI * 2 + rand() * .5, s = .7 + rand() * .5, y0 = -L * (.86 + rand() * .1);
     const r0 = .05, pts = [];
@@ -172,7 +185,7 @@ if (document.body.classList.contains('br')) {
   const plant = new THREE.Group(); scene.add(plant);
   const body = new THREE.Group(); plant.add(body);
   body.position.y = L * .5 - .06;                    // centre the propagule on the origin
-  body.add(new THREE.Mesh(hypoGeo, mHypo));
+  const hypocotyl = new THREE.Mesh(hypoGeo, mHypo); body.add(hypocotyl);
   const top = new THREE.Vector3(bend(1), -.004, 0);
 
   const fruit = new THREE.Group(); fruit.position.copy(top).add(new THREE.Vector3(0, -.01, 0)); body.add(fruit);
@@ -190,7 +203,19 @@ if (document.body.classList.contains('br')) {
   const leaves = [];
   const addPair = (y, len, rot) => [0, Math.PI].forEach((a) => {
     const piv = new THREE.Group(); piv.position.y = y; piv.rotation.y = a + rot; shoot.add(piv);
-    const m = new THREE.Mesh(leafGeo(len), mLeaf); piv.add(m); leaves.push({ piv, m, y });
+    const m = new THREE.Mesh(leafGeo(len, 32, 64), mLeaf); piv.add(m); leaves.push({ piv, m, y });
+    const drops = new THREE.InstancedMesh(dropGeo, mDew, dew.length), transform = new THREE.Object3D();
+    dew.forEach(([x, v, r], i) => {
+      const point = leafPoint(len, x, v);
+      const dx = leafPoint(len, x + .001, v).sub(point);
+      const dy = leafPoint(len, x, v + .001).sub(point);
+      const normal = dx.cross(dy).normalize();
+      transform.position.copy(point).addScaledVector(normal, len * r * .2);
+      transform.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+      transform.scale.set(len * r, len * r, len * r * .58);
+      transform.updateMatrix(); drops.setMatrixAt(i, transform.matrix);
+    });
+    drops.instanceMatrix.needsUpdate = true; m.add(drops);
   });
   addPair(.12, .42, 0); addPair(.2, .3, Math.PI / 2);
 
@@ -205,7 +230,22 @@ if (document.body.classList.contains('br')) {
   })();
   const wire = new THREE.LineSegments(new THREE.WireframeGeometry(wireHypo), mWire); body.add(wire);
   const anchors = wireHypo.attributes.position;           // the polygon vertices the connectors leave from
-  leaves.forEach(({ m }) => m.add(new THREE.LineSegments(new THREE.WireframeGeometry(leafGeoLow(m)), mWire)));
+  const leafWires = leaves.map(({ m }) => {
+    const line = new THREE.LineSegments(new THREE.WireframeGeometry(leafGeo(m.geometry.userData.len, 10, 20, .004)), mWire);
+    m.add(line); return line;
+  });
+
+  const mHover = new THREE.LineBasicMaterial({ color: 0xcaffd9, transparent: true, opacity: .95, depthWrite: false, clippingPlanes: clip });
+  const hoverTargets = [hypocotyl, ...leaves.map(({ m }) => m)];
+  const hoverWires = [wire, ...leafWires].map((line) => {
+    const source = line.geometry.attributes.position;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(source.count * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    geometry.setDrawRange(0, 0);
+    const highlight = new THREE.LineSegments(geometry, mHover);
+    highlight.frustumCulled = false; line.parent.add(highlight);
+    return { source, highlight };
+  });
 
   const roots = rootCurves.map((c) => {
     const g = new THREE.TubeGeometry(c, 40, .0075, 8, false), m = new THREE.Mesh(g, mRoot);
@@ -240,7 +280,55 @@ if (document.body.classList.contains('br')) {
   };
 
   let px = 0, py = 0, sx = 0, sy = 0;
-  if (matchMedia('(hover: hover) and (pointer: fine)').matches) addEventListener('pointermove', (e) => { px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5; }, { passive: true });
+  const pointer = new THREE.Vector2(), raycaster = new THREE.Raycaster();
+  const localHit = new THREE.Vector3(), edgeA = new THREE.Vector3(), edgeB = new THREE.Vector3();
+  let pointerActive = false, dragging = false, dragX = 0, dragY = 0, turnX = 0, turnY = 0, targetX = 0, targetY = 0;
+  const hitSeed = () => {
+    if (!pointerActive) return null;
+    plant.updateMatrixWorld(true);
+    raycaster.setFromCamera(pointer, camera);
+    return raycaster.intersectObjects(hoverTargets, false).find((hit) =>
+      hit.object.scale.x > .03 && horizon.distanceToPoint(hit.point) >= 0
+    ) || null;
+  };
+  const updateHover = (hit) => {
+    const selected = hit ? hoverTargets.indexOf(hit.object) : -1;
+    hoverWires.forEach(({ source, highlight }, index) => {
+      if (index !== selected) { highlight.geometry.setDrawRange(0, 0); return; }
+      localHit.copy(hit.point); highlight.parent.worldToLocal(localHit);
+      const positions = highlight.geometry.attributes.position;
+      const radius = index === 0 ? .17 : hit.object.geometry.userData.len * .28;
+      let count = 0;
+      for (let i = 0; i < source.count; i += 2) {
+        edgeA.fromBufferAttribute(source, i); edgeB.fromBufferAttribute(source, i + 1);
+        if (edgeA.distanceToSquared(localHit) > radius * radius && edgeB.distanceToSquared(localHit) > radius * radius) continue;
+        positions.setXYZ(count++, edgeA.x, edgeA.y, edgeA.z);
+        positions.setXYZ(count++, edgeB.x, edgeB.y, edgeB.z);
+      }
+      positions.needsUpdate = true; highlight.geometry.setDrawRange(0, count);
+    });
+  };
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    addEventListener('pointermove', (e) => {
+      px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5;
+      pointer.set(px * 2, -py * 2);
+      pointerActive = !e.target.closest('a, button, input, textarea, select, [contenteditable="true"]');
+      if (dragging) {
+        targetY = clamp((e.clientX - dragX) * .006, -.65, .65);
+        targetX = clamp((e.clientY - dragY) * .004, -.3, .3);
+      }
+    }, { passive: true });
+    addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('a, button, input, textarea, select, [contenteditable="true"]') || !pointerActive || !hitSeed()) return;
+      dragging = true; dragX = e.clientX; dragY = e.clientY;
+      e.preventDefault();
+    });
+    const endDrag = () => { dragging = false; targetX = 0; targetY = 0; };
+    addEventListener('pointerup', endDrag);
+    addEventListener('pointercancel', () => { pointerActive = false; endDrag(); });
+    addEventListener('blur', () => { pointerActive = false; endDrag(); });
+    document.addEventListener('pointerleave', () => { if (!dragging) pointerActive = false; });
+  }
 
   const lc = document.createElement('canvas'); lc.className = 'x-seed-links'; lc.setAttribute('aria-hidden', 'true'); document.body.appendChild(lc);
   const lx = lc.getContext('2d'), tiles = [...document.querySelectorAll('.x-collage .x-tile')];
@@ -282,6 +370,7 @@ if (document.body.classList.contains('br')) {
   }
 
   let visible = true, intro = 0;
+  const sA = new THREE.Vector3(), sB = new THREE.Vector3();
   const clock = new THREE.Clock();
   function frameLoop() {
     requestAnimationFrame(frameLoop);
@@ -293,6 +382,7 @@ if (document.body.classList.contains('br')) {
     if (!on) return;
     intro = Math.min(1, intro + dt * .7);
     sx += (px - sx) * .05; sy += (py - sy) * .05;
+    turnX += (targetX - turnX) * (reduce ? 1 : .12); turnY += (targetY - turnY) * (reduce ? 1 : .12);
 
     /* growth: cap lets go, roots reach out, leaves unfold */
     const cap = ss(0, .35, grow);
@@ -308,11 +398,20 @@ if (document.body.classList.contains('br')) {
     const rg = ss(.25, .95, grow);
     roots.forEach((r, i) => r.geometry.setDrawRange(0, Math.floor(ROOT_IDX * clamp(rg * 1.25 - i * .04)) - (Math.floor(ROOT_IDX * clamp(rg * 1.25 - i * .04)) % 6)));
 
-    /* light: the propagule wakes from near-darkness into full daylight as it grows */
+    /* Rotate the HDR environment and sweep colored lights through the seedling's scroll journey. */
     const lit = ss(0, 1, grow * .85 + sink * .3) * (.35 + .65 * intro);
+    const lightProgress = reduce ? 0 : ss(0, Math.max(M.oB, M.vh), y);
+    const daylight = ss(0, .55, lightProgress), twilight = ss(.55, 1, lightProgress);
+    const angle = -2.2 + lightProgress * 2.8;
     renderer.toneMappingExposure = .6 + .6 * lit;
     scene.environmentIntensity = .22 + .6 * lit;
-    key.intensity = 1.1 + 2 * lit; key.position.set(-2.5 + 1.5 * lit, 1 + 2.5 * lit, 3);
+    scene.environmentRotation.y = lightProgress * 2.8;
+    key.color.copy(keyWarm).lerp(keyDay, daylight).lerp(keyCool, twilight);
+    key.intensity = 1.1 + 2 * lit; key.position.set(Math.sin(angle) * 3.4, 1.5 + 2 * lit, Math.cos(angle) * 3.4);
+    counter.position.set(-key.position.x, 1.8, -key.position.z);
+    counter.intensity = .9 + .5 * lit;
+    rim.color.copy(rimGreen).lerp(rimCool, twilight);
+    rim.position.set(Math.sin(angle + 2.6) * 3.5, 1.2, Math.cos(angle + 2.6) * 3.5);
     rim.intensity = 5 - 2 * lit; fill.intensity = .1 + .6 * lit;
     bud.scale.setScalar(1 - ss(.1, .35, grow) * .6);
 
@@ -336,9 +435,14 @@ if (document.body.classList.contains('br')) {
 
     /* turning with the scroll; the propagule leans, the seedling stands */
     const spin = (reduce ? 0 : T * .18) + y * .0032;
-    plant.rotation.set(sy * .1, spin + sx * .4, (.22 - .2 * grow) * (1 - sink) + sx * -.05);
+    plant.rotation.set(sy * .1 + turnX, spin + sx * .4 + turnY, (.22 - .2 * grow) * (1 - sink) + sx * -.05);
+    updateHover(hitSeed());
     canvas.style.opacity = String(intro);
     renderer.render(scene, camera);
+    // publish the propagule's screen axis (tip → collar) for the hero dot field in fx.js
+    body.updateMatrixWorld(true);
+    sA.set(0, -L, 0); body.localToWorld(sA).project(camera); sB.set(0, 0, 0); body.localToWorld(sB).project(camera);
+    window.__nabatSeed = { ax: (sA.x + 1) / 2 * innerWidth, ay: (1 - sA.y) / 2 * innerHeight, bx: (sB.x + 1) / 2 * innerWidth, by: (1 - sB.y) / 2 * innerHeight };
     links(ss(M.wA, M.wB, y) * (1 - ss(M.wC, M.wD, y)));
   }
   frameLoop();
